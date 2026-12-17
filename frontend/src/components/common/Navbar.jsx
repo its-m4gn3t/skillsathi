@@ -1,8 +1,23 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import {
+  Bell,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  User,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
 import useAuthStore from '@/store/authStore';
-import { LogOut, User, LayoutDashboard, Bell, Sun, Moon } from 'lucide-react';
+import { useTheme } from '@/context/themeContext.jsx';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import PointsChip from '@/components/ui/PointsChip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,208 +25,448 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/DropdownMenu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
-import { useTheme } from '@/context/themeContext.jsx';
+} from '@/components/ui/DropdownMenu';
+import { cn } from '@/lib/utils';
 
-const Navbar = () => {
-  const { user, logout } = useAuthStore();
+const PUBLIC_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/skills', label: 'Explore' },
+  { to: '/pricing', label: 'Pricing' },
+];
+
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'U';
+
+const Navbar = ({ variant = 'public' }) => {
+  const isApp = variant === 'app';
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
   const location = useLocation();
-  const { darkMode, toggleDarkMode } = useTheme();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const theme = useTheme();
+  const darkMode = theme?.darkMode ?? false;
+  const toggleDarkMode = theme?.toggleDarkMode;
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
-  const getInitials = (name = '') => name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
+  const points = Number(user?.wallet?.balancePoints ?? 0);
+  const role = user?.role;
 
-  // Dynamically set navigation links based on user role
-  let navLinks = [];
-  if (user) {
-    if (user.role === 'Guru') { // Note: 'Guru' might be 'guru' depending on your backend
-      navLinks = [
-        { name: 'Dashboard', path: '/dashboard' },
-        { name: 'My Profile', path: '/profile' },
-        { name: 'Messages', path: '/chat' },
-      ];
-    } else { // Shishya
-      navLinks = [
-        { name: 'Learn Skills', path: '/skills' },
-        { name: 'Chat with Gurus', path: '/chat' },
-      ];
-    }
+  let appLinks = [
+    { to: '/home', label: 'Home', end: true },
+    { to: '/skills', label: 'Explore' },
+    { to: '/dashboard', label: 'Sessions' },
+    { to: '/chat', label: 'Chat' },
+  ];
+
+  if (role === 'Admin') {
+    appLinks = [
+      { to: '/admin', label: 'Overview' },
+      { to: '/home', label: 'Home', end: true },
+      { to: '/skills', label: 'Explore' },
+      { to: '/chat', label: 'Chat' },
+    ];
+  } else if (role === 'Guru') {
+    appLinks = [
+      { to: '/home', label: 'Home', end: true },
+      { to: '/skills', label: 'Explore' },
+      { to: '/dashboard', label: 'Studio' },
+      { to: '/chat', label: 'Chat' },
+      { to: '/my-workshops', label: 'Workshops' },
+    ];
   }
 
-  // --- NEW: Component for the logo to keep code clean ---
-  const Logo = () => (
-    <div className="flex items-center space-x-2">
-      <img src="/logo1.png" alt="Logo" className="h-8 w-8" />
-      <span className="font-bold text-lg hidden sm:inline-block">Magnet</span>
-    </div>
+  const handleLogout = () => {
+    setMobileOpen(false);
+    logout();
+    navigate('/');
+  };
+
+  const handleThemeToggle = () => {
+    toggleDarkMode?.();
+  };
+
+  const brand = (
+    <Link
+      to={isApp ? '/home' : '/'}
+      className="flex shrink-0 items-center gap-2.5"
+      aria-label="Skillsathi home"
+    >
+      <img
+        src="/icons/icon-192.png"
+        alt=""
+        className={cn(
+          'h-9 w-9 rounded-xl border object-cover shadow-sm',
+          isApp ? 'border-border' : 'border-landing-line'
+        )}
+      />
+      <span
+        className={cn(
+          'font-display text-xl font-semibold tracking-tight',
+          isApp ? 'text-foreground' : 'text-landing-ink'
+        )}
+      >
+        Skillsathi
+      </span>
+    </Link>
   );
 
-  return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-all">
-      <div className="container flex h-16 items-center">
-        {/* --- CHANGE IS HERE --- */}
-        {/* Conditionally render Link or a simple div based on user login status */}
-        <div className="flex-shrink-0">
-          {user ? (
-            // If user is logged in, render a non-clickable div
-            <div className="flex items-center space-x-2 cursor-default">
-              <Logo />
-            </div>
-          ) : (
-            // If user is logged out, render a clickable Link
-            <Link to="/" className="flex items-center space-x-2">
-              <Logo />
-            </Link>
-          )}
-        </div>
+  const themeButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={handleThemeToggle}
+      aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+      className={cn(
+        'h-11 w-11 rounded-full',
+        isApp
+          ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          : 'text-landing-muted hover:bg-landing-accent-soft hover:text-landing-ink'
+      )}
+    >
+      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </Button>
+  );
 
-        {/* Desktop Nav / Logged out statement */}
-        <div className="flex-grow flex justify-center">
-          {user ? (
-            <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
-              {navLinks.map(link => (
-                <Link
-                  key={link.name}
-                  to={link.path}
-                  className={`
-                    relative transition-all duration-300
-                    hover:text-primary
-                    ${location.pathname === link.path ? 'text-primary font-semibold' : 'text-muted-foreground'}
-                  `}
-                >
-                  <span className="relative after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:w-full after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100">
-                    {link.name}
-                  </span>
-                </Link>
-              ))}
-            </nav>
-          ) : (
-            <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground animate-fade-in">
-              <span>Local gurus. Real skills. Learn nearby.</span>
-            </div>
-          )}
-        </div>
-
-        {/* Right Side */}
-        <div className="flex-shrink-0 flex items-center space-x-2 sm:space-x-4">
-          {/* Dark Mode Toggle */}
-          <Button variant="ghost" size="icon" onClick={toggleDarkMode} className="hover:scale-110 transition-transform duration-300">
-            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </Button>
-
-          {/* Notifications */}
-          {user && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/notifications')}
-              className="relative hover:scale-110 transition-transform duration-300"
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 inline-flex h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-background"></span>
-            </Button>
-          )}
-
-          {/* Auth Dropdown or Login/Signup */}
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full hover:shadow-lg hover:bg-primary/10 transition-all duration-300">
-                  <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-60" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{user.name}</p>
-                    <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/profile')}>
-                  <User className="mr-2 h-4 w-4" /> Profile
-                </DropdownMenuItem>
-                {user.role === 'Admin' && (
-                  <DropdownMenuItem onClick={() => navigate('/admin')}>
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Admin
-                  </DropdownMenuItem>
-                )}
-                {user.role === 'Guru' && (
-                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" /> Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className="hidden md:flex items-center space-x-2">
-              <Button variant="ghost" onClick={() => navigate('/login')}>
-                Login
-              </Button>
-              <Button onClick={() => navigate('/signup')}>
-                Sign Up
-              </Button>
-            </div>
-          )}
-
-          {/* Mobile Hamburger */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              <span className="sr-only">Toggle Menu</span>
-              <div className="space-y-1.5">
-                <span className="block h-0.5 w-6 bg-current"></span>
-                <span className="block h-0.5 w-6 bg-current"></span>
-                <span className="block h-0.5 w-6 bg-current"></span>
-              </div>
-            </Button>
+  const accountMenu = user ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Open account menu"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <Avatar className="h-9 w-9 border border-border/70">
+            {user.avatar ? <AvatarImage src={user.avatar} alt={user.name} /> : null}
+            <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+              {getInitials(user.name)}
+            </AvatarFallback>
+          </Avatar>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2">
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex flex-col gap-0.5 px-1 py-1">
+            <p className="truncate text-sm font-semibold">{user.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate('/profile')}>
+          <User className="mr-2 h-4 w-4" /> Profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+          <LayoutDashboard className="mr-2 h-4 w-4" />
+          {role === 'Guru' ? 'Studio' : 'Dashboard'}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/wallet')}>
+          <Wallet className="mr-2 h-4 w-4" /> Wallet
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/notifications')}>
+          <Bell className="mr-2 h-4 w-4" /> Notifications
+        </DropdownMenuItem>
+        {role === 'Guru' && (
+          <DropdownMenuItem onClick={() => navigate('/my-workshops')}>
+            <Users className="mr-2 h-4 w-4" /> My Workshops
+          </DropdownMenuItem>
+        )}
+        {role === 'Admin' && (
+          <DropdownMenuItem onClick={() => navigate('/admin')}>
+            <LayoutDashboard className="mr-2 h-4 w-4" /> Admin Console
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+        >
+          <LogOut className="mr-2 h-4 w-4" /> Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : null;
+
+  if (isApp) {
+    return (
+      <header className="sticky top-0 z-40 hidden w-full border-b border-border/70 bg-background/90 backdrop-blur-md md:block">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {brand}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="App navigation">
+            {appLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={Boolean(link.end)}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1.5">
+            {themeButton}
+            {user && (
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              >
+                <Bell className="h-5 w-5" />
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
+                />
+              </Link>
+            )}
+            {user && (
+              <PointsChip
+                points={points}
+                onClick={() => navigate('/wallet')}
+                className="px-4 text-xs"
+              />
+            )}
+            {accountMenu}
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-landing-line/70 bg-landing-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-landing-bg/70">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {brand}
+
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          {PUBLIC_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={Boolean(link.end)}
+              className={({ isActive }) =>
+                cn(
+                  'rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-landing-accent-soft text-landing-ink'
+                    : 'text-landing-muted hover:bg-landing-surface hover:text-landing-ink'
+                )
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {themeButton}
+
+          {user ? (
+            <>
+              <Link
+                to="/dashboard"
+                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-landing-muted transition-colors hover:bg-landing-accent-soft hover:text-landing-ink md:inline-flex"
+              >
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                Dashboard
+              </Link>
+              <div className="hidden md:block">{accountMenu}</div>
+            </>
+          ) : (
+            <div className="hidden items-center gap-2 md:flex">
+              <Link
+                to="/login"
+                className="rounded-full px-3.5 py-2 text-sm font-medium text-landing-muted transition-colors hover:bg-landing-accent-soft hover:text-landing-ink"
+              >
+                Log in
+              </Link>
+              <Link
+                to="/signup"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-landing-accent px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-landing-accent/90 active:scale-[0.98]"
+              >
+                Join Skillsathi
+              </Link>
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="h-11 w-11 rounded-full text-landing-ink hover:bg-landing-accent-soft md:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-background border-t">
-          <nav className="flex flex-col space-y-2 p-4">
-            {user && navLinks.map(link => (
-              <Link
-                key={link.name}
-                to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-lg py-2 rounded-md px-3"
+      <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Content className="safe-top safe-bottom fixed right-0 top-0 z-50 flex h-full w-[86vw] max-w-sm flex-col overflow-y-auto border-l border-landing-line bg-landing-bg p-6 text-landing-ink shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right">
+            <DialogPrimitive.Title className="sr-only">Navigation menu</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">
+              Browse Skillsathi and manage your account.
+            </DialogPrimitive.Description>
+
+            <div className="flex items-center justify-between">
+              {brand}
+              <DialogPrimitive.Close asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close menu"
+                  className="h-10 w-10 rounded-full text-landing-muted hover:bg-landing-accent-soft hover:text-landing-ink"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </DialogPrimitive.Close>
+            </div>
+
+            <nav className="mt-8 flex flex-col gap-1" aria-label="Mobile navigation">
+              {PUBLIC_LINKS.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={Boolean(link.end)}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      'rounded-2xl px-4 py-3 text-base font-medium transition-colors',
+                      isActive
+                        ? 'bg-landing-accent-soft text-landing-ink'
+                        : 'text-landing-muted hover:bg-landing-surface hover:text-landing-ink'
+                    )
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+
+            <div className="mt-auto space-y-3 border-t border-landing-line pt-6">
+              {user ? (
+                <>
+                  <div className="px-1">
+                    <p className="truncate text-sm font-semibold text-landing-ink">{user.name}</p>
+                    <p className="truncate text-xs text-landing-muted">
+                      {user.role} · {user.email}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/profile"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      to="/wallet"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                    >
+                      Wallet
+                    </Link>
+                    <Link
+                      to="/notifications"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                    >
+                      Notifications
+                    </Link>
+                    {role === 'Guru' && (
+                      <Link
+                        to="/my-workshops"
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                      >
+                        My Workshops
+                      </Link>
+                    )}
+                    {role === 'Admin' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                      >
+                        Admin Console
+                      </Link>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-semibold text-destructive transition hover:bg-destructive/10"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-12 items-center justify-center rounded-full border border-landing-line bg-landing-surface text-sm font-semibold text-landing-ink transition hover:border-landing-accent/50"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-12 items-center justify-center rounded-full bg-landing-accent text-sm font-semibold text-white transition hover:bg-landing-accent/90"
+                  >
+                    Join Skillsathi
+                  </Link>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleThemeToggle}
+                className="flex w-full items-center justify-between rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink"
               >
-                {link.name}
-              </Link>
-            ))}
-            {!user && (
-              <div className="flex flex-col space-y-2 pt-4 border-t">
-                <Button variant="ghost" className="w-full text-lg" onClick={() => {navigate('/login'); setMobileMenuOpen(false);}}>
-                  Login
-                </Button>
-                <Button className="w-full text-lg" onClick={() => {navigate('/signup'); setMobileMenuOpen(false);}}>
-                  Sign Up
-                </Button>
-              </div>
-            )}
-          </nav>
-        </div>
-      )}
+                <span className="flex items-center gap-2">
+                  {darkMode ? (
+                    <Sun className="h-4 w-4 text-landing-accent" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-landing-accent" aria-hidden="true" />
+                  )}
+                  {darkMode ? 'Light mode' : 'Dark mode'}
+                </span>
+                <span className="text-xs text-landing-muted">Switch</span>
+              </button>
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </header>
   );
 };

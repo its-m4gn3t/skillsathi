@@ -1,85 +1,81 @@
 import { create } from 'zustand';
-import api from '@/utils/api';
 import toast from 'react-hot-toast';
+import {
+  searchSkills,
+  getSkill,
+  getMySkills,
+  createSkill as createSkillApi,
+  updateSkill as updateSkillApi,
+  deleteSkill as deleteSkillApi,
+} from '@/services/skills';
 
 const useSkillStore = create((set) => ({
-
-  skills: [], 
-  skill: null,  
-  mySkills: [], 
+  skills: [],
+  skill: null,
+  mySkills: [],
   loading: false,
 
-  
   fetchSkills: async (params = {}) => {
     set({ loading: true });
     try {
-      const { data } = await api.get('/skills', { params });
-      set({ skills: data, loading: false });
-    } catch (error) {
+      const data = await searchSkills(params);
+      set({ skills: data?.items || [], loading: false });
+    } catch {
       toast.error('Could not fetch skills.');
       set({ loading: false });
     }
   },
 
-  
   fetchSkillById: async (id) => {
     set({ loading: true, skill: null });
     try {
-      const { data } = await api.get(`/skills/${id}`);
-      set({ skill: data, loading: false });
-    } catch (error) {
+      const data = await getSkill(id);
+      set({ skill: data?.skill || null, loading: false });
+    } catch {
       toast.error('Could not fetch skill details.');
       set({ loading: false });
     }
   },
-  
-  
+
   fetchMySkills: async () => {
     set({ loading: true });
     try {
-      const { data } = await api.get('/skills/my-skills');
-      set({ mySkills: data, loading: false });
-    } catch (error) {
-      toast.error("Could not fetch your skills.");
+      const data = await getMySkills();
+      set({ mySkills: data?.items || [], loading: false });
+    } catch {
+      toast.error('Could not fetch your skills.');
       set({ loading: false });
     }
   },
 
-  
-  createSkill: async (skillFormData) => {
+  createSkill: async (formData) => {
     set({ loading: true });
-    console.log("Creating skill with data:", skillFormData);
     try {
-      const { data } = await api.post('/skills', skillFormData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      console.log("Skill created:", data);
+      const data = await createSkillApi(formData);
+      const skill = data?.skill || data;
       toast.success('Skill created successfully!');
-      set((state) => ({ 
-        mySkills: [data, ...state.mySkills], 
-        loading: false 
+      set((state) => ({
+        mySkills: [skill, ...state.mySkills],
+        loading: false,
       }));
-      return data;
+      return skill;
     } catch (error) {
-      console.log("Error creating skill:", error.message);
       toast.error(error.response?.data?.message || 'Failed to create skill.');
       set({ loading: false });
       return null;
     }
   },
 
-  
-  updateSkill: async (skillId, skillFormData) => {
+  updateSkill: async (skillId, formData) => {
     set({ loading: true });
     try {
-      const { data: updatedSkill } = await api.put(`/skills/${skillId}`, skillFormData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const data = await updateSkillApi(skillId, formData);
+      const updatedSkill = data?.skill || data;
       toast.success('Skill updated successfully!');
       set((state) => ({
-        mySkills: state.mySkills.map((skill) =>
+        mySkills: state.mySkills.map((skill) => (
           skill._id === skillId ? updatedSkill : skill
-        ),
+        )),
         loading: false,
       }));
       return updatedSkill;
@@ -90,10 +86,9 @@ const useSkillStore = create((set) => ({
     }
   },
 
-  
   deleteSkill: async (skillId) => {
     try {
-      await api.delete(`/skills/${skillId}`);
+      await deleteSkillApi(skillId);
       toast.success('Skill deleted successfully!');
       set((state) => ({
         mySkills: state.mySkills.filter((skill) => skill._id !== skillId),

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import useAuthStore from '@/store/authStore';
 import useSkillStore from '@/store/skillStore';
 import api from '@/utils/api';
-import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 import SkillForm from '@/components/Skills/SkillForm';

@@ -4,22 +4,29 @@ const { authorize } = require('../middlewares/role');
 const {
   createWorkshop,
   getAllWorkshops,
-  getStudentWorkshops,
+  getMyWorkshops,
+  getWorkshopById,
+  updateWorkshop,
+  deleteWorkshop,
   joinWorkshop,
-  getWorkshopsBySkill
+  leaveWorkshop,
+  getStudentWorkshops,
+  getWorkshopsBySkill,
 } = require('../controllers/workshopController');
 
 const router = express.Router();
 
-// Guru routes
-router.post('/', protect, authorize('Guru'), createWorkshop);
-
-// Student routes
-router.get('/student', protect, getStudentWorkshops);
-router.post('/:workshopId/join', protect, authorize('Shishya'), joinWorkshop);
-
-// Public routes
 router.get('/', getAllWorkshops);
-router.get('/skill/:skillId',protect,getWorkshopsBySkill);
+router.get('/my', protect, authorize('Guru'), getMyWorkshops);
+router.get('/student', protect, getStudentWorkshops);
+router.get('/skill/:skillId', protect, getWorkshopsBySkill);
+
+router.post('/', protect, authorize('Guru'), createWorkshop);
+router.post('/:id/join', protect, authorize('Shishya', 'Guru'), joinWorkshop);
+router.post('/:id/leave', protect, leaveWorkshop);
+
+router.get('/:id', getWorkshopById);
+router.put('/:id', protect, authorize('Guru'), updateWorkshop);
+router.delete('/:id', protect, authorize('Guru', 'Admin'), deleteWorkshop);
 
 module.exports = router;

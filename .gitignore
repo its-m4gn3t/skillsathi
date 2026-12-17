@@ -31,3 +31,6 @@ Thumbs.db
 # Uploads / temp
 uploads/
 tmp/
+
+# Agent tool data
+.claude-flow/

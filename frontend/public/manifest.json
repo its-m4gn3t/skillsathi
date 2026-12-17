@@ -1,25 +1,31 @@
 {
-  "short_name": "SkillConnect",
-  "name": "BharatSkill Connect",
+  "name": "Skillsathi — Learn locally. Teach proudly.",
+  "short_name": "Skillsathi",
+  "description": "A warm, local skill-exchange platform connecting Shishyas with Gurus nearby for sessions, workshops and live calls.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#bd5b1a",
+  "background_color": "#f7efe0",
   "icons": [
     {
-      "src": "/icons/logo64.png",
-      "sizes": "64x64",
-      "type": "image/png"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/icons/logo192.png",
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "sizes": "192x192"
+      "purpose": "any"
     },
     {
-      "src": "/icons/logo512.png",
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "sizes": "512x512"
+      "purpose": "maskable"
     }
-  ],
-  "start_url": ".",
-  "display": "standalone",
-  "theme_color": "#4f46e5",
-  "background_color": "#ffffff"
+  ]
 }

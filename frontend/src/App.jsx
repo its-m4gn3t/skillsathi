@@ -1,31 +1,67 @@
-import React, { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import useAuthStore from '@/store/authStore';
 import { useSocket } from '@/hooks/useSocket';
+import { PERMISSIONS } from '@/lib/permissions';
 import Navbar from '@/components/common/Navbar';
 import Footer from '@/components/common/Footer';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
-import Home from '@/pages/Home';
-import Login from '@/components/Auth/Login';
-import Signup from '@/components/Auth/Signup';
-import Profile from '@/pages/Profile';
-import SkillSearch from '@/pages/SkillSearch';
-import Booking from '@/pages/Booking';
-import ChatPage from '@/pages/ChatPage';
-import AdminDashboard from '@/pages/AdminDashboard';
-import NotFound from '@/pages/NotFound';
-import Dashboard from './pages/Dashboard';
-import MyWorkshops from './pages/MyWorkshops';
+import AppShell from '@/components/common/AppShell';
+import Skeleton from '@/components/ui/Skeleton';
 import { ThemeProvider } from './context/themeContext.jsx';
-import WorkshopCard from './components/Workshops/WorkshopCard.jsx';
-import WorkshopForm from './components/Workshops/WorkshopForm.jsx';
-import PageLayout from './components/common/PageLayout';
-import EditWorkshopModal from './components/Workshops/EditWorkshopModal.jsx';
 
-function App() {
-  const { loadUser } = useAuthStore();
+const Home = lazy(() => import('@/pages/Home'));
+const Login = lazy(() => import('@/components/Auth/Login'));
+const Signup = lazy(() => import('@/components/Auth/Signup'));
+const Pricing = lazy(() => import('@/pages/Pricing'));
+const SkillSearch = lazy(() => import('@/pages/SkillSearch'));
+const DesignSystem = lazy(() => import('@/pages/DesignSystem'));
+const HomeFeed = lazy(() => import('@/pages/HomeFeed'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const Wallet = lazy(() => import('@/pages/Wallet'));
+const Notifications = lazy(() => import('@/pages/Notifications'));
+const ChatPage = lazy(() => import('@/pages/ChatPage'));
+const Booking = lazy(() => import('@/pages/Booking'));
+const GuruProfile = lazy(() => import('@/pages/GuruProfile'));
+const MyWorkshops = lazy(() => import('@/pages/MyWorkshops'));
+const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
+const Unauthorized = lazy(() => import('@/pages/Unauthorized'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+
+const RouteFallback = () => (
+  <div role="status" aria-live="polite" className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="space-y-2">
+      <Skeleton className="h-3 w-24 rounded-full bg-primary/20" />
+      <Skeleton className="h-8 w-2/3 max-w-xs rounded-2xl" />
+      <Skeleton className="h-4 w-1/2 max-w-sm rounded-full" />
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {[0, 1, 2].map((key) => (
+        <div key={key} className="rounded-3xl border border-border bg-card p-4 shadow-paper">
+          <Skeleton className="mb-4 h-32 w-full rounded-2xl" />
+          <Skeleton className="mb-2 h-4 w-3/4 rounded-full" />
+          <Skeleton className="h-3 w-1/2 rounded-full" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const PublicLayout = () => (
+  <div className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+    <Navbar />
+    <main className="flex-1">
+      <Outlet />
+    </main>
+    <Footer />
+  </div>
+);
+
+const App = () => {
+  const loadUser = useAuthStore((state) => state.loadUser);
   const location = useLocation();
 
   useSocket();
@@ -33,46 +69,129 @@ function App() {
   useEffect(() => {
     loadUser();
   }, [loadUser]);
- 
-     return (
-    <ThemeProvider>
-      <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
-        <Toaster position="top-center" reverseOrder={false} />
-        <Navbar />
-        {/* 👈 2. Yahaan se container classes hata dein */}
-        <main className="flex-grow">
-          <AnimatePresence mode="wait">
-            <Routes location={location} key={location.pathname}>
-              {/* === Full-Width Page Route === */}
-              {/* Is route par layout apply nahi hoga */}
-              <Route path="/" element={<Home />} />
 
-              {/* === Standard Container Page Routes === */}
-              {/* Yeh saare routes PageLayout ke andar render honge */}
-              <Route element={<PageLayout />}>
+  return (
+    <ThemeProvider>
+      <div className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <Toaster
+          position="top-center"
+          reverseOrder={false}
+          toastOptions={{ style: { borderRadius: '1rem' } }}
+        />
+        <AnimatePresence mode="wait" initial={false}>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes location={location} key={location.pathname}>
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
+                <Route path="/pricing" element={<Pricing />} />
                 <Route path="/skills" element={<SkillSearch />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                <Route path="/booking/:skillId" element={<ProtectedRoute><Booking /></ProtectedRoute>} />
-                <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
-                <Route path="/chat/:userId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
-                <Route path="/admin" element={<ProtectedRoute adminOnly={true}><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/my-workshops" element={<ProtectedRoute><WorkshopCard /></ProtectedRoute>} />
-                <Route path="/Add-workshops" element={<ProtectedRoute><WorkshopForm /></ProtectedRoute>} />
-                <Route path="/edit-workshop" element={<ProtectedRoute><EditWorkshopModal/></ProtectedRoute>}/>
+                <Route path="/design-system" element={<DesignSystem />} />
+                <Route path="*" element={<NotFound />} />
               </Route>
 
-              {/* NotFound Route (Layout ke bahar rakhein ya andar, aapki choice hai) */}
-              <Route path="*" element={<NotFound />} />
+              <Route element={<AppShell />}>
+                <Route
+                  path="/home"
+                  element={
+                    <ProtectedRoute>
+                      <HomeFeed />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/wallet"
+                  element={
+                    <ProtectedRoute>
+                      <Wallet />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/notifications"
+                  element={
+                    <ProtectedRoute>
+                      <Notifications />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/chat"
+                  element={
+                    <ProtectedRoute>
+                      <ChatPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/chat/:userId"
+                  element={
+                    <ProtectedRoute>
+                      <ChatPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/booking/:skillId"
+                  element={
+                    <ProtectedRoute>
+                      <Booking />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/gurus/:guruId"
+                  element={
+                    <ProtectedRoute>
+                      <GuruProfile />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-workshops"
+                  element={
+                    <ProtectedRoute>
+                      <MyWorkshops />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute permission={PERMISSIONS.ADMIN_STATS_READ}>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/unauthorized" element={<Unauthorized />} />
+              </Route>
+
+              <Route path="/Add-workshops" element={<Navigate to="/my-workshops" replace />} />
+              <Route path="/add-workshops" element={<Navigate to="/my-workshops" replace />} />
+              <Route path="/edit-workshop" element={<Navigate to="/my-workshops" replace />} />
             </Routes>
-          </AnimatePresence>
-        </main>
-        <Footer />
+          </Suspense>
+        </AnimatePresence>
       </div>
     </ThemeProvider>
   );
-}
+};
 
 export default App;

@@ -1,108 +1,103 @@
-import React, { useState } from 'react';
-import { Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { GraduationCap, HeartHandshake } from 'lucide-react';
 
 const Footer = () => {
-  const [email, setEmail] = useState('');
-
-  const handleSubscribe = () => {
-    if (!email) return;
-    // Add your subscription logic here
-    alert(`Subscribed with ${email}`);
-    setEmail('');
-  };
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-landing-line bg-landing-surface py-10 text-landing-muted">
-      <div className="container flex flex-col gap-10 md:flex-row md:justify-between md:items-start">
-        {/* Logo and Description */}
-        <div className="flex flex-col items-center md:items-start gap-4">
-          <div className="flex items-center gap-2">
-            <img src="/logo1.png" alt="Skillsathi logo" className="h-8 w-8 rounded-md" />
-            <span className="font-serif text-lg font-semibold text-landing-ink">Skillsathi</span>
-          </div>
-          <p className="text-center md:text-left text-sm leading-relaxed">
-             © {new Date().getFullYear()} Skillsathi. All rights reserved.
+    <footer className="border-t border-landing-line bg-landing-surface text-landing-muted">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
+        <div className="space-y-4">
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              className="h-9 w-9 rounded-xl border border-landing-line object-cover"
+            />
+            <span className="font-display text-xl font-semibold tracking-tight text-landing-ink">
+              Skillsathi
+            </span>
+          </Link>
+          <p className="max-w-sm text-sm leading-relaxed">
+            Learn locally. Teach proudly. A warm, hyperlocal circle where Shishyas find
+            trusted Gurus and Gurus share the crafts they love.
           </p>
-
-          {/* Social Icons */}
-          <div className="flex gap-4 mt-2">
-            {[Facebook, Twitter, Instagram, Linkedin].map((Icon, idx) => (
-              <Button
-                key={idx}
-                variant="ghost"
-                size="icon"
-                className="hover:bg-landing-accent-soft hover:text-landing-accent hover:scale-110 transition-transform duration-300"
-              >
-                <Icon className="h-5 w-5" />
-              </Button>
-            ))}
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-landing-line bg-landing-bg px-3 py-1.5 text-landing-ink">
+              <GraduationCap className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" />
+              Local Gurus
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-landing-line bg-landing-bg px-3 py-1.5 text-landing-ink">
+              <HeartHandshake className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" />
+              Fair calls &amp; sessions
+            </span>
           </div>
         </div>
 
-        {/* Quick Links */}
-        <div className="flex flex-col gap-4 items-center md:items-start">
-          <h3 className="font-semibold text-base mb-2 text-landing-ink">Quick Links</h3>
-          <ul className="flex flex-col gap-2 text-sm">
+        <div>
+          <h3 className="font-display text-base font-semibold text-landing-ink">Explore</h3>
+          <ul className="mt-4 space-y-2.5 text-sm">
             <li>
-              <a
-                href="/about"
-                className="hover:text-landing-accent hover:translate-x-1 transition-all duration-300"
-              >
-                About
+              <Link to="/skills" className="transition-colors hover:text-landing-accent">
+                Find a Guru
+              </Link>
+            </li>
+            <li>
+              <Link to="/pricing" className="transition-colors hover:text-landing-accent">
+                Plans &amp; pricing
+              </Link>
+            </li>
+            <li>
+              <Link to="/signup" className="transition-colors hover:text-landing-accent">
+                Become a Guru
+              </Link>
+            </li>
+            <li>
+              <a href="/#how-it-works" className="transition-colors hover:text-landing-accent">
+                How it works
               </a>
             </li>
             <li>
-              <a
-                href="/contact"
-                className="hover:text-landing-accent hover:translate-x-1 transition-all duration-300"
-              >
-                Contact
-              </a>
-            </li>
-            <li>
-              <a
-                href="/terms"
-                className="hover:text-landing-accent hover:translate-x-1 transition-all duration-300"
-              >
-                Terms & Conditions
-              </a>
-            </li>
-            <li>
-              <a
-                href="/privacy"
-                className="hover:text-landing-accent hover:translate-x-1 transition-all duration-300"
-              >
-                Privacy Policy
+              <a href="/#faq" className="transition-colors hover:text-landing-accent">
+                Help &amp; FAQ
               </a>
             </li>
           </ul>
         </div>
 
-        {/* Newsletter */}
-        <div className="flex flex-col gap-3 items-center md:items-start">
-          <h3 className="font-semibold text-base text-landing-ink">Subscribe to Newsletter</h3>
-          <div className="flex w-full max-w-sm gap-2">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-landing-line bg-landing-bg px-3 py-2 text-sm text-landing-ink placeholder:text-landing-muted/70 focus:border-landing-accent focus:ring-1 focus:ring-landing-accent outline-none transition-all duration-300"
-            />
-            <Button
-              onClick={handleSubscribe}
-              className="bg-landing-accent text-white hover:bg-landing-accent/90"
-            >
-              Subscribe
-            </Button>
-          </div>
+        <div>
+          <h3 className="font-display text-base font-semibold text-landing-ink">Account</h3>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li>
+              <Link to="/login" className="transition-colors hover:text-landing-accent">
+                Log in
+              </Link>
+            </li>
+            <li>
+              <Link to="/signup" className="transition-colors hover:text-landing-accent">
+                Create account
+              </Link>
+            </li>
+            <li>
+              <Link to="/dashboard" className="transition-colors hover:text-landing-accent">
+                My sessions
+              </Link>
+            </li>
+            <li>
+              <Link to="/wallet" className="transition-colors hover:text-landing-accent">
+                Points wallet
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
 
-      {/* Bottom */}
-      <div className="mt-10 border-t border-landing-line pt-4 text-center text-xs text-landing-muted">
-        Made with ❤️ by Team Magnet
+      <div className="border-t border-landing-line">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-landing-muted sm:flex-row sm:px-6 lg:px-8">
+          <p>© {year} Skillsathi. All rights reserved.</p>
+          <p>Learn locally. Teach proudly.</p>
+        </div>
       </div>
     </footer>
   );

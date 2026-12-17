@@ -1,56 +1,93 @@
 import { useEffect } from 'react';
 import { io } from 'socket.io-client';
-import useAuthStore from '@/store/authStore';
-import useMessageStore from '@/store/messageStore';
 import { create } from 'zustand';
+import useAuthStore from '@/store/authStore';
 
+let boundSocket = null;
 
-const useSocketStore = create((set) => ({
+const socketUrl = import.meta.env.VITE_SOCKET_URL
+  || (import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
+    : 'http://localhost:5000');
+
+const bindStores = (socket) => {
+  if (boundSocket === socket) return;
+  boundSocket = socket;
+  Promise.all([
+    import('@/store/messageStore'),
+    import('@/store/callStore'),
+  ]).then(([messageModule, callModule]) => {
+    const messageStore = messageModule.default;
+    const callStore = callModule.default;
+    messageStore.getState().bindSocket?.(socket);
+    callStore.getState().bindSocket(socket);
+  }).catch(() => {});
+};
+
+const useSocketStore = create((set, get) => ({
   socket: null,
-  connect: (userId) => {
-   
-    if (useSocketStore.getState().socket) {
-      return;
+  connected: false,
+
+  connect: () => {
+    const existing = get().socket;
+    if (existing?.connected) return existing;
+
+    let token = null;
+    try {
+      token = localStorage.getItem('token');
+    } catch {
+      token = null;
+    }
+    const stateToken = useAuthStore.getState().token;
+    token = token || stateToken;
+    if (!token) {
+      get().disconnect();
+      return null;
     }
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:5000');
-    const newSocket = io(socketUrl);
-    set({ socket: newSocket });
+    if (existing) existing.disconnect();
+
+    const newSocket = io(socketUrl, {
+      auth: { token },
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
+    boundSocket = null;
+    set({ socket: newSocket, connected: false });
 
     newSocket.on('connect', () => {
-      console.log('Socket connected:', newSocket.id);
-      newSocket.emit('add_user', userId);
+      set({ connected: true });
+      bindStores(newSocket);
     });
+    newSocket.on('disconnect', () => set({ connected: false }));
+    newSocket.on('connect_error', () => set({ connected: false }));
 
-    newSocket.on('receive_message', (message) => {
-      useMessageStore.getState().addReceivedMessage(message);
-    });
+    return newSocket;
   },
+
   disconnect: () => {
-    const { socket } = useSocketStore.getState();
+    const { socket } = get();
     if (socket) {
       socket.disconnect();
-      set({ socket: null });
-      console.log('Socket disconnected.');
     }
+    boundSocket = null;
+    set({ socket: null, connected: false });
   },
 }));
 
-
 export const useSocket = () => {
-  const { user } = useAuthStore();
-  const { connect, disconnect } = useSocketStore();
+  const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const connect = useSocketStore((state) => state.connect);
+  const disconnect = useSocketStore((state) => state.disconnect);
 
   useEffect(() => {
-    if (user) {
-      connect(user._id);
-    }
-
-
-    return () => {
+    if (user && token) {
+      connect();
+    } else {
       disconnect();
-    };
-  }, [user, connect, disconnect]);
+    }
+  }, [user, token, connect, disconnect]);
 };
 
 export default useSocketStore;

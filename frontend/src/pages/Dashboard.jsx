@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import useAuthStore from '@/store/authStore';
 import useSkillStore from '@/store/skillStore';
 import api from '@/utils/api';

@@ -1,0 +1,19 @@
+import api from '@/utils/api';
+
+const get = (url, config) => api.get(url, config).then((res) => res.data);
+
+export const getStats = () => get('/admin/stats');
+export const getUsers = (params) => get('/admin/users', { params });
+export const updateUser = (id, payload) => api.patch(`/admin/users/${id}`, payload).then((res) => res.data);
+export const getSkills = (params) => get('/admin/skills', { params });
+export const updateSkill = (id, payload) => api.patch(`/admin/skills/${id}`, payload).then((res) => res.data);
+export const getBookings = (params) => get('/admin/bookings', { params });
+export const getTransactions = (params) => get('/admin/transactions', { params });
+export const getPayments = (params) => get('/admin/payments', { params });
+export const adjustWallet = (userId, payload) => api.post(`/admin/wallets/${userId}/adjust`, payload).then((res) => res.data);
+export const getPlans = () => get('/admin/plans');
+export const createPlan = (payload) => api.post('/admin/plans', payload).then((res) => res.data);
+export const updatePlan = (id, payload) => api.put(`/admin/plans/${id}`, payload).then((res) => res.data);
+export const getAuditLogs = (params) => get('/admin/audit-logs', { params });
+export const getSettings = () => get('/admin/settings');
+export const updateSettings = (payload) => api.put('/admin/settings', payload).then((res) => res.data);

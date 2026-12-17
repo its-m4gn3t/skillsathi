@@ -4,7 +4,6 @@ const helmet = require('helmet');
 const rateLimiter = require('./middlewares/rateLimiter');
 const errorHandler = require('./middlewares/errorHandler');
 
-
 const authRoutes = require('./routes/authRoutes');
 const skillRoutes = require('./routes/skillRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
@@ -13,9 +12,17 @@ const reviewRoutes = require('./routes/reviewRoutes');
 const workshopRoutes = require('./routes/workshopRoutes');
 const certificateRoutes = require('./routes/certificateRoutes');
 const userRoutes = require('./routes/userRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const billingRoutes = require('./routes/billingRoutes');
+const plansRoutes = require('./routes/plansRoutes');
+const walletRoutes = require('./routes/walletRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const callRoutes = require('./routes/callRoutes');
+const { webhookHandler } = require('./controllers/paymentController');
 
 const app = express();
 
+app.set('trust proxy', 1);
 
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
@@ -30,13 +37,15 @@ app.use(cors({
   credentials: true,
 }));
 app.use(helmet());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(rateLimiter);
 
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), webhookHandler);
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (req, res) => {
-    res.send('<h1>Skill Connect API</h1><p>Welcome to the P2P Skill Exchange Platform!</p>');
+  res.send('<h1>Skill Connect API</h1><p>Welcome to the P2P Skill Exchange Platform!</p>');
 });
 
 app.use('/api/auth', authRoutes);
@@ -46,8 +55,13 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/workshops', workshopRoutes);
 app.use('/api/certificates', certificateRoutes);
-
 app.use('/api/users', userRoutes);
+app.use('/api/plans', plansRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/calls', callRoutes);
 app.use(errorHandler);
 
 module.exports = app;

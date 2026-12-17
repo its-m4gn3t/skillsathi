@@ -1,64 +1,85 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Loader2, IndianRupee } from 'lucide-react';
-import useAuth from '@/hooks/useAuth';
-import api from '@/utils/api';
-import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 
-const PaymentForm = ({ skill }) => {
+const SCRIPT_ID = 'razorpay-checkout-script';
+const SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+
+const loadRazorpayScript = () => new Promise((resolve, reject) => {
+  if (typeof window === 'undefined') return reject(new Error('No window'));
+  if (window.Razorpay) return resolve(window.Razorpay);
+  const existing = document.getElementById(SCRIPT_ID);
+  if (existing) {
+    existing.addEventListener('load', () => resolve(window.Razorpay));
+    existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay checkout')));
+    return;
+  }
+  const script = document.createElement('script');
+  script.id = SCRIPT_ID;
+  script.src = SCRIPT_SRC;
+  script.async = true;
+  script.onload = () => resolve(window.Razorpay);
+  script.onerror = () => reject(new Error('Failed to load Razorpay checkout'));
+  document.body.appendChild(script);
+  return undefined;
+});
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const openRazorpayCheckout = async (order, { name, email, onSuccess, onDismiss } = {}) => {
+  if (!order) throw new Error('Order is required');
+
+  if (order.mock) {
+    setTimeout(() => {
+      onSuccess?.({
+        orderId: order.orderId,
+        paymentId: `mock_payment_${Date.now()}`,
+        signature: 'mock_signature',
+      });
+    }, 300);
+    return;
+  }
+
+  const RazorpayCtor = await loadRazorpayScript();
+  const instance = new RazorpayCtor({
+    key: order.keyId,
+    amount: order.amount,
+    currency: order.currency || 'INR',
+    name: 'Skillsathi',
+    description: order.description || 'Payment',
+    order_id: order.orderId,
+    prefill: { name: name || '', email: email || '' },
+    theme: { color: '#c8641b' },
+    handler: (response) => {
+      onSuccess?.({
+        orderId: order.orderId,
+        paymentId: response.razorpay_payment_id,
+        signature: response.razorpay_signature,
+      });
+    },
+    modal: {
+      ondismiss: () => onDismiss?.(),
+    },
+  });
+  instance.open();
+};
+
+const PaymentForm = ({ order, label = 'Pay now', name, email, onSuccess, onDismiss, disabled, className }) => {
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
-  const navigate = useNavigate();
 
-  // Function ka naam badal kar handleDirectBooking kar dete hain
-  const handleDirectBooking = async () => {
+  const handleClick = async () => {
     setLoading(true);
     try {
-      // Step 1: Booking ki details taiyaar karein
-      const bookingDetails = {
-        guru: skill.guru._id,
-        skill: skill._id,
-        startTime: new Date().toISOString(),
-        endTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        totalAmount: skill.hourlyRate,
-      };
-      
-      // Step 2: Backend ko seedha booking create karne ke liye request bhejein
-      await api.post('/bookings', bookingDetails);
-      
-      // Step 3: Success ka message dikhayein aur user ko redirect karein
-      toast.success("Booking confirmed successfully!");
-      navigate('/profile'); // User ko uske profile/dashboard par bhej dein
-
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Booking failed. Please try again.");
+      await openRazorpayCheckout(order, { name, email, onSuccess, onDismiss });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Confirm Booking</CardTitle>
-        <CardDescription>You are booking a session for "{skill.title}" with {skill.guru.name}.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex justify-between items-center mb-6">
-          <span className="text-muted-foreground">Total Amount</span>
-          <span className="text-2xl font-bold flex items-center">
-            <IndianRupee className="h-6 w-6" /> {skill.hourlyRate}
-          </span>
-        </div>
-        {/* Button ab handleDirectBooking ko call karega */}
-        <Button onClick={handleDirectBooking} className="w-full" size="lg" disabled={loading}>
-          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {loading ? 'Booking...' : 'Confirm & Book Now'}
-        </Button>
-      </CardContent>
-    </Card>
+    <Button type="button" onClick={handleClick} disabled={disabled || loading} className={className}>
+      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      {label}
+    </Button>
   );
 };
 

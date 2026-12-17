@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import api from "@/utils/api";
-import { motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { Loader2, Calendar, Clock, BookOpen, PlayCircle, MoreVertical, FilePenLine, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";

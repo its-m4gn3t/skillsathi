@@ -2,43 +2,60 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true, select: false },
   role: {
     type: String,
     enum: ['Guru', 'Shishya', 'Admin'],
     default: 'Shishya',
   },
+  phone: { type: String, trim: true },
   location: {
     type: {
       type: String,
       enum: ['Point'],
     },
     coordinates: {
-      type: [Number], 
+      type: [Number],
     },
+    address: String,
   },
   avatar: { type: String, default: 'default_avatar_url' },
   bio: { type: String },
+  status: {
+    type: String,
+    enum: ['active', 'suspended'],
+    default: 'active',
+  },
+  permissions: { type: [String], default: [] },
   online: { type: Boolean, default: false },
+  lastSeenAt: { type: Date },
 }, { timestamps: true });
-
 
 UserSchema.index({ location: '2dsphere' });
 
-
 UserSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) {
-    next();
+  if (!this.isModified('password')) return next();
+
+  try {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    return next();
+  } catch (error) {
+    return next(error);
   }
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
 });
 
-
 UserSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  return bcrypt.compare(enteredPassword, this.password);
 };
+
+UserSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    delete ret.password;
+    return ret;
+  },
+});
 
 module.exports = mongoose.model('User', UserSchema);

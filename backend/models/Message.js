@@ -5,6 +5,10 @@ const MessageSchema = new mongoose.Schema({
   receiver: { type: mongoose.Schema.ObjectId, ref: 'User', required: true },
   content: { type: String, required: true },
   read: { type: Boolean, default: false },
+  messageType: { type: String, enum: ['text', 'call'], default: 'text' },
+  meta: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });
+
+MessageSchema.index({ sender: 1, receiver: 1, createdAt: 1 });
 
 module.exports = mongoose.model('Message', MessageSchema);

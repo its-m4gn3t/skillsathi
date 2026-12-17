@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import AdminPanel from '@/components/Dashboard/AdminPanel';
 
 const AdminDashboard = () => {
