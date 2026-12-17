@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import useSkillStore from '@/store/skillStore';
 import SkillCard from '@/components/Skills/SkillCard';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { Loader2, Search, MapPin } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -9,13 +10,14 @@ import toast from 'react-hot-toast';
 
 const SkillSearch = () => {
     const { skills, loading, fetchSkills } = useSkillStore();
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchParams] = useSearchParams();
+    const query = searchParams.get('q') || '';
+    const [searchTerm, setSearchTerm] = useState(query);
     const [isLocating, setIsLocating] = useState(false);
 
     useEffect(() => {
-       
-        fetchSkills();
-    }, [fetchSkills]);
+        fetchSkills(query ? { search: query } : {});
+    }, [fetchSkills, query]);
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -60,7 +62,7 @@ const SkillSearch = () => {
     };
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
+        <Motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
             <div>
                 <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-2">Explore Skills</h1>
                 <p className="text-lg text-muted-foreground">Find your next learning adventure from our talented Gurus.</p>
@@ -88,15 +90,15 @@ const SkillSearch = () => {
             ) : skills.length === 0 ? (
                 <div className="text-center py-16"><h3 className="text-xl font-semibold">No Skills Found</h3><p className="text-muted-foreground mt-2">Try a different search term or check back later.</p></div>
             ) : (
-                <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" variants={containerVariants} initial="hidden" animate="visible">
+                <Motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" variants={containerVariants} initial="hidden" animate="visible">
                     {skills.map((skill) => (
-                        <motion.div key={skill._id} variants={itemVariants}>
+                        <Motion.div key={skill._id} variants={itemVariants}>
                             <SkillCard skill={skill} />
-                        </motion.div>
+                        </Motion.div>
                     ))}
-                </motion.div>
+                </Motion.div>
             )}
-        </motion.div>
+        </Motion.div>
     );
 };
 

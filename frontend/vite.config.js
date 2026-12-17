@@ -10,6 +10,9 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
   plugins: [react()],
+  preview: {
+    allowedHosts: ['magnetis.online', 'www.magnetis.online'],
+  },
   resolve: {
     alias: {
       // We now use the reliable __dirname variable

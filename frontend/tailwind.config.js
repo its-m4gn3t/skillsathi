@@ -43,6 +43,15 @@ export default {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
+        landing: {
+          bg: "hsl(var(--landing-bg) / <alpha-value>)",
+          surface: "hsl(var(--landing-surface) / <alpha-value>)",
+          ink: "hsl(var(--landing-ink) / <alpha-value>)",
+          muted: "hsl(var(--landing-muted) / <alpha-value>)",
+          line: "hsl(var(--landing-line) / <alpha-value>)",
+          accent: "hsl(var(--landing-accent) / <alpha-value>)",
+          "accent-soft": "hsl(var(--landing-accent-soft) / <alpha-value>)",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -58,10 +67,15 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        marquee: {
+          "0%": { transform: "translateX(0)" },
+          "100%": { transform: "translateX(-50%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        marquee: "marquee 38s linear infinite",
       },
     },
   },

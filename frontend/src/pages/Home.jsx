@@ -1,765 +1,482 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/Button';
-import { useNavigate } from 'react-router-dom';
-import { 
-  BookOpen, 
-  Users, 
-  Zap, 
-  Star, 
-  Trophy, 
-  Sparkles, 
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
+import {
   ArrowRight,
-  Play,
-  CheckCircle,
-  Globe,
-  Heart,
-  TrendingUp,
-  Target
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  ChefHat,
+  Code2,
+  Flower2,
+  Languages,
+  MapPin,
+  Music,
+  Palette,
+  Search,
+  Star,
+  Wallet,
 } from 'lucide-react';
+import heroImage from '@/assets/hero-bharat-skills.png';
 
-// Custom Hook for Mouse Position
-const useMousePosition = () => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const updateMousePosition = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
-    window.addEventListener('mousemove', updateMousePosition);
-    return () => window.removeEventListener('mousemove', updateMousePosition);
-  }, []);
-
-  return mousePosition;
-};
-
-// Floating Orb Component
-const FloatingOrb = ({ delay = 0, duration = 20, size = "w-32 h-32", className = "" }) => (
-  <motion.div
-    className={`absolute rounded-full bg-gradient-to-r from-primary/20 to-accent/20 blur-xl ${size} ${className}`}
-    animate={{
-      x: [0, 100, 0, -100, 0],
-      y: [0, -100, 0, 100, 0],
-      scale: [1, 1.2, 1, 0.8, 1],
-    }}
-    transition={{
-      duration,
-      delay,
-      repeat: Infinity,
-      ease: "easeInOut"
-    }}
-  />
-);
-
-const FloatingElement = ({ children, delay = 0 }) => (
-  <motion.div
-    animate={{
-      y: [0, -20, 0],
-      rotate: [0, 5, 0, -5, 0],
-    }}
-    transition={{
-      duration: 6,
-      repeat: Infinity,
-      delay,
-      ease: "easeInOut"
-    }}
-  >
-    {children}
-  </motion.div>
-);
-
-// Animated Counter Component
-const AnimatedCounter = ({ end, duration = 2, suffix = "" }) => {
-  const [count, setCount] = useState(0);
-  const ref = useRef(null);
-  const isInView = useInView(ref);
-
-  useEffect(() => {
-    if (isInView) {
-      let startTime;
-      let animationFrame;
-
-      const animate = (timestamp) => {
-        if (!startTime) startTime = timestamp;
-        const progress = Math.min((timestamp - startTime) / (duration * 1000), 1);
-        
-        setCount(Math.floor(progress * end));
-        
-        if (progress < 1) {
-          animationFrame = requestAnimationFrame(animate);
-        }
-      };
-
-      animationFrame = requestAnimationFrame(animate);
-      return () => cancelAnimationFrame(animationFrame);
-    }
-  }, [isInView, end, duration]);
+const Reveal = ({ children, delay = 0, className = '' }) => {
+  const reduceMotion = useReducedMotion();
 
   return (
-    <span ref={ref} className="tabular-nums">
-      {count}{suffix}
-    </span>
-  );
-};
-
-// Hero Video Background Component
-const HeroVideoBackground = () => (
-  <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    <motion.div 
-      className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5"
-      animate={{
-        background: [
-          "linear-gradient(45deg, hsl(var(--primary)/0.05), transparent, hsl(var(--accent)/0.05))",
-          "linear-gradient(135deg, hsl(var(--accent)/0.05), transparent, hsl(var(--primary)/0.05))",
-          "linear-gradient(225deg, hsl(var(--primary)/0.05), transparent, hsl(var(--accent)/0.05))",
-          "linear-gradient(315deg, hsl(var(--accent)/0.05), transparent, hsl(var(--primary)/0.05))",
-        ]
-      }}
-      transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-    />
-    
-    {/* Floating Elements */}
-    {[...Array(12)].map((_, i) => (
-      <motion.div
-        key={i}
-        className="absolute w-2 h-2 bg-primary/20 rounded-full"
-        style={{
-          left: `${Math.random() * 100}%`,
-          top: `${Math.random() * 100}%`,
-        }}
-        animate={{
-          y: [-20, -100, -20],
-          opacity: [0, 1, 0],
-          scale: [0, 1, 0],
-        }}
-        transition={{
-          duration: 4 + Math.random() * 2,
-          repeat: Infinity,
-          delay: Math.random() * 2,
-          ease: "easeInOut"
-        }}
-      />
-    ))}
-  </div>
-);
-
-const AnimatedBackground = () => (
-  <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    {/* Floating orbs */}
-    {[...Array(6)].map((_, i) => (
-      <motion.div
-        key={i}
-        className={`absolute rounded-full ${
-          i % 3 === 0 ? 'bg-primary/5' : i % 3 === 1 ? 'bg-accent/5' : 'bg-secondary/5'
-        }`}
-        style={{
-          width: `${60 + i * 20}px`,
-          height: `${60 + i * 20}px`,
-          left: `${10 + i * 15}%`,
-          top: `${20 + i * 10}%`,
-        }}
-        animate={{
-          y: [0, -30, 0],
-          x: [0, 15, 0],
-          scale: [1, 1.1, 1],
-        }}
-        transition={{
-          duration: 8 + i * 2,
-          repeat: Infinity,
-          delay: i * 0.5,
-          ease: "easeInOut"
-        }}
-      />
-    ))}
-    
-    {/* Gradient overlays */}
-    <motion.div
-      className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5"
-      animate={{
-        opacity: [0.3, 0.6, 0.3],
-      }}
-      transition={{
-        duration: 4,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }}
-    />
-  </div>
-);
-
-// Advanced Feature Card
-const AdvancedFeatureCard = ({ icon, title, description, index, stats }) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true });
-  
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 50, rotateX: -15 }}
-      animate={isInView ? { 
-        opacity: 1, 
-        y: 0, 
-        rotateX: 0,
-        transition: { 
-          duration: 0.6, 
-          delay: index * 0.2,
-          ease: [0.25, 0.46, 0.45, 0.94]
-        }
-      } : {}}
-      whileHover={{ 
-        y: -10, 
-        scale: 1.05,
-        rotateY: 5,
-        transition: { duration: 0.3 }
-      }}
-      className="group relative overflow-hidden"
-    >
-      <motion.div 
-        className="relative p-8 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-primary/30 transition-all duration-500"
-        whileHover={{
-          background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--primary)/0.05))"
-        }}
-      >
-        {/* Hover Glow Effect */}
-        <motion.div 
-          className="absolute inset-0 bg-gradient-to-r from-primary/10 to-accent/10 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-          initial={false}
-        />
-        
-        {/* Icon with advanced animations */}
-        <motion.div 
-          className="relative mb-6"
-          whileHover={{ rotate: 360, scale: 1.2 }}
-          transition={{ duration: 0.6, ease: "easeInOut" }}
-        >
-          <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-primary-glow text-primary-foreground shadow-lg">
-            {icon}
-            <motion.div
-              className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary to-accent opacity-0 group-hover:opacity-30"
-              animate={{ rotate: [0, 360] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-            />
-          </div>
-        </motion.div>
-        
-        <motion.h3 
-          className="text-xl font-bold mb-3 bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent"
-          layoutId={`title-${index}`}
-        >
-          {title}
-        </motion.h3>
-        
-        <motion.p 
-          className="text-muted-foreground mb-4 leading-relaxed"
-          initial={{ opacity: 0.8 }}
-          whileHover={{ opacity: 1 }}
-        >
-          {description}
-        </motion.p>
-        
-        {/* Stats */}
-        <motion.div 
-          className="flex items-center gap-4 text-sm"
-          initial={{ y: 10, opacity: 0 }}
-          animate={isInView ? { y: 0, opacity: 1 } : {}}
-          transition={{ delay: index * 0.2 + 0.3 }}
-        >
-          <span className="flex items-center gap-1 text-primary font-semibold">
-            <Star className="w-4 h-4 fill-current" />
-            {stats}
-          </span>
-          <motion.span 
-            className="text-muted-foreground"
-            whileHover={{ x: 5 }}
-          >
-            Learn More <ArrowRight className="w-3 h-3 inline ml-1" />
-          </motion.span>
-        </motion.div>
-        
-        {/* Particle Effects */}
-        <div className="absolute inset-0 pointer-events-none">
-          {[...Array(5)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-1 h-1 bg-primary/40 rounded-full"
-              style={{
-                left: `${20 + i * 15}%`,
-                top: `${30 + i * 10}%`,
-              }}
-              animate={{
-                scale: [0, 1, 0],
-                opacity: [0, 1, 0],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                delay: i * 0.4,
-                ease: "easeInOut"
-              }}
-            />
-          ))}
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-};
-
-const FeatureCard = ({ icon, title, children, index }) => (
-  <motion.div 
-    className="relative p-8 bg-gradient-to-br from-card to-card/50 rounded-2xl border border-border/50 backdrop-blur-sm overflow-hidden"
-    initial={{ opacity: 0, y: 60, scale: 0.9 }}
-    animate={{ opacity: 1, y: 0, scale: 1 }}
-    transition={{ 
-      duration: 0.6, 
-      delay: index * 0.2,
-      type: "spring",
-      stiffness: 100
-    }}
-    whileHover={{ 
-      y: -10, 
-      scale: 1.02,
-      boxShadow: "0 25px 50px rgba(0,0,0, 0.1)",
-      transition: { duration: 0.3 }
-    }}
-    whileTap={{ scale: 0.98 }}
-  >
-    {/* Card background glow */}
-    <motion.div
-      className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent rounded-2xl"
-      whileHover={{ opacity: 1 }}
-      initial={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-    />
-    
-    <div className="relative z-10 text-center">
-      <motion.div 
-        className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-primary-foreground text-primary-foreground mb-6 shadow-lg"
-        whileHover={{ 
-          rotate: 360,
-          scale: 1.1,
-        }}
-        transition={{ 
-          rotate: { duration: 0.6 },
-          scale: { duration: 0.2 }
-        }}
-      >
-        {icon}
-      </motion.div>
-      
-      <motion.h3 
-        className="text-xl font-bold mb-3 bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent"
-        whileHover={{ scale: 1.05 }}
-        transition={{ duration: 0.2 }}
-      >
-        {title}
-      </motion.h3>
-      
-      <p className="text-muted-foreground leading-relaxed">{children}</p>
-    </div>
-    
-    {/* Sparkle effect on hover */}
-    <motion.div
-      className="absolute top-4 right-4 text-primary/30"
-      whileHover={{ 
-        rotate: 180,
-        scale: 1.2,
-        color: "hsl(var(--primary))"
-      }}
-      transition={{ duration: 0.3 }}
-    >
-      <Sparkles className="w-5 h-5" />
-    </motion.div>
-  </motion.div>
-);
-
-const AnimatedButton = ({ children, onClick, className = "" }) => (
-  <motion.div
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.95 }}
-    className="relative"
-  >
-    <motion.div
-      className="absolute inset-0 bg-gradient-to-r from-primary to-primary-glow rounded-lg blur-lg opacity-30"
-      animate={{
-        scale: [1, 1.1, 1],
-        opacity: [0.3, 0.6, 0.3],
-      }}
-      transition={{
-        duration: 2,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }}
-    />
-    <Button 
-      size="lg" 
-      onClick={onClick}
-      className={`relative z-10 bg-gradient-to-r from-primary to-primary-glow hover:from-primary-glow hover:to-primary text-primary-foreground shadow-xl border-0 ${className}`}
+    <Motion.div
+      className={className}
+      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+      whileInView={reduceMotion ? {} : { opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
-    </Button>
-  </motion.div>
+    </Motion.div>
+  );
+};
+
+const Stamp = ({ className = '' }) => (
+  <div
+    aria-hidden="true"
+    className={`pointer-events-none flex items-center justify-center rounded-full border border-landing-line bg-landing-surface shadow-[0_18px_40px_-24px_rgba(33,26,18,0.5)] ${className}`}
+  >
+    <svg
+      viewBox="0 0 100 100"
+      className="h-full w-full animate-[spin_28s_linear_infinite] p-1.5 motion-reduce:animate-none"
+    >
+      <defs>
+        <path
+          id="landing-stamp-path"
+          d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"
+        />
+      </defs>
+      <text
+        className="fill-landing-muted font-semibold"
+        style={{ fontSize: 8.2, letterSpacing: '0.2em' }}
+      >
+        <textPath href="#landing-stamp-path">
+          LEARN · TEACH · GROW · SKILLSATHI ·
+        </textPath>
+      </text>
+    </svg>
+    <Star className="absolute h-5 w-5 text-landing-accent" strokeWidth={1.5} />
+  </div>
 );
+
+const tickerSkills = [
+  'Pottery',
+  'Guitar',
+  'Yoga',
+  'Cooking',
+  'Spoken English',
+  'Web Development',
+  'Tabla',
+  'Dance',
+  'Photography',
+  'Embroidery',
+  'Chess',
+  'Mithila Art',
+];
+
+const features = [
+  {
+    title: 'Gurus you can trust',
+    description:
+      'Every profile carries real ratings and reviews from learners in your area, so you know who you are learning from.',
+  },
+  {
+    title: 'In person, or from home',
+    description:
+      'Meet at a neighbourhood studio, a quiet café, or online. Pick the format that fits your week.',
+  },
+  {
+    title: 'Skills for real life',
+    description:
+      'From pottery and tabla to spoken English and web development — learn something you will actually use.',
+  },
+];
+
+const categories = [
+  { name: 'Pottery', query: 'Pottery', icon: Palette },
+  { name: 'Music', query: 'Music', icon: Music },
+  { name: 'Yoga', query: 'Yoga', icon: Flower2 },
+  { name: 'Cooking', query: 'Cooking', icon: ChefHat },
+  { name: 'Web & Code', query: 'Web', icon: Code2 },
+  { name: 'Languages', query: 'English', icon: Languages },
+];
+
+const steps = [
+  {
+    title: 'Find your person',
+    description:
+      'Search by skill or browse gurus nearby. Read reviews from learners who have been there before.',
+  },
+  {
+    title: 'Book a session',
+    description:
+      'Choose a time and a format that works for you. Rates are upfront, so there are no surprises.',
+  },
+  {
+    title: 'Learn and grow',
+    description:
+      'Meet up, get hands-on, and leave a review to help the next curious learner.',
+  },
+];
+
+const guruBenefits = [
+  'Set your own hourly rate',
+  'Teach online or in your neighbourhood',
+  'Chat with learners before you commit',
+  'Get paid through the platform',
+];
+
+const primaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-landing-accent px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-accent focus-visible:ring-offset-2 focus-visible:ring-offset-landing-bg';
+
+const secondaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-full border border-landing-line px-6 py-3 text-sm font-semibold text-landing-ink transition hover:border-landing-ink/40 hover:bg-landing-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-accent focus-visible:ring-offset-2 focus-visible:ring-offset-landing-bg';
 
 const Home = () => {
   const navigate = useNavigate();
-  const mousePosition = useMousePosition();
-  const { scrollY } = useScroll();
-  const [isPlaying, setIsPlaying] = useState(false);
-  
-  // Parallax transforms
-  const heroY = useTransform(scrollY, [0, 1000], [0, -200]);
-  const backgroundY = useTransform(scrollY, [0, 1000], [0, 300]);
+  const [term, setTerm] = useState('');
 
-  // Stats data
-  const stats = [
-    { label: "Active Gurus", value: 2769, suffix: "+" },
-    { label: "Skills Taught", value: 300, suffix: "+" },
-    { label: "Sessions Completed", value: 2500, suffix: "+" },
-    { label: "Cities Covered", value: 300, suffix: "+" }
-  ];
-
-  const features = [
-    {
-      icon: <Users className="w-8 h-8" />,
-      title: "Expert Gurus",
-      description: "Connect with verified local experts across 500+ skills. From traditional crafts to modern technology.",
-      stats: "4.9/5"
-    },
-    {
-      icon: <BookOpen className="w-8 h-8" />,
-      title: "Flexible Learning",
-      description: "Learn at your pace with 1-on-1 sessions, group workshops, or online masterclasses.",
-      stats: "25k+ sessions"
-    },
-    {
-      icon: <Trophy className="w-8 h-8" />,
-      title: "Get Certified",
-      description: "Earn verified certificates and showcase your new skills to potential employers.",
-      stats: "15k+ certified"
-    }
-  ];
-
-  const testimonials = [
-    {
-      name: "Priya Sharma",
-      role: "Graphic Designer",
-      content: "Found an amazing pottery guru in my neighborhood. The experience was transformative!",
-      avatar: "PS"
-    },
-    {
-      name: "Rahul Gupta",
-      role: "Software Engineer",
-      content: "Learning guitar from a local maestro has been the highlight of my year.",
-      avatar: "RG"
-    },
-    {
-      name: "Anjali Patel",
-      role: "Marketing Manager",
-      content: "The cooking classes helped me connect with my cultural roots. Highly recommended!",
-      avatar: "AP"
-    }
-  ];
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const query = term.trim();
+    navigate(query ? `/skills?q=${encodeURIComponent(query)}` : '/skills');
+  };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Background Orbs */}
-      <div className="fixed inset-0 pointer-events-none">
-        <FloatingOrb delay={0} duration={25} className="top-10 left-10" />
-        <FloatingOrb delay={5} duration={30} className="top-32 right-20 w-24 h-24" />
-        <FloatingOrb delay={10} duration={35} className="bottom-20 left-32 w-40 h-40" />
-        <FloatingOrb delay={15} duration={28} className="bottom-32 right-10 w-20 h-20" />
-      </div>
+    <div className="bg-landing-bg text-landing-ink">
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-48 h-[36rem] bg-[radial-gradient(60%_60%_at_50%_40%,hsl(var(--landing-accent)/0.16),transparent_70%)]"
+        />
 
-      {/* Hero Section */}
-      <motion.section 
-        className="relative min-h-screen flex items-center justify-center overflow-hidden"
-        style={{ y: heroY }}
-      >
-        <HeroVideoBackground />
-        
-        <motion.div 
-          className="relative z-10 text-center px-4 max-w-6xl mx-auto"
-          style={{
-            x: mousePosition.x * 0.02,
-            y: mousePosition.y * 0.02
-          }}
-        >
-          {/* Hero Badge */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Nepals's #1 Skill Exchange Platform</span>
-            <motion.div
-              className="w-2 h-2 rounded-full bg-primary"
-              animate={{ scale: [1, 1.5, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-          </motion.div>
+        <div className="relative mx-auto max-w-6xl px-6 pb-16 pt-14 sm:pt-20 lg:pt-24">
+          <div className="mx-auto max-w-4xl text-center">
+            <Reveal>
+              <span className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-4 py-1.5 text-sm text-landing-muted">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-landing-accent opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-landing-accent" />
+                </span>
+                A hyperlocal skill exchange
+              </span>
+            </Reveal>
 
-          {/* Main Heading with Advanced Typography */}
-          <motion.h1 
-            className="text-5xl md:text-7xl lg:text-8xl font-black mb-8 leading-none"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-          >
-            <motion.span 
-              className="block bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent"
-              animate={{
-                backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"]
-              }}
-              transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
-              style={{ backgroundSize: "200% 100%" }}
-            >
-              Learn from
-            </motion.span>
-            <motion.span 
-              className="block bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent"
-              animate={{
-                backgroundPosition: ["100% 50%", "0% 50%", "100% 50%"]
-              }}
-              transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-              style={{ backgroundSize: "200% 100%" }}
-            >
-              Local Gurus
-            </motion.span>
-          </motion.h1>
+            <Reveal delay={0.05}>
+              <h1 className="mt-7 font-serif text-[2.75rem] leading-[1.03] tracking-[-0.02em] sm:text-6xl lg:text-[5rem]">
+                Every neighbourhood
+                <br className="hidden sm:block" /> has a{' '}
+                <span className="relative inline-block text-landing-accent">
+                  guru
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 120 12"
+                    preserveAspectRatio="none"
+                    className="absolute -bottom-1 left-0 h-2.5 w-full text-landing-accent/50"
+                  >
+                    <path
+                      d="M2 8c24-5 62-6 116-2"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                .
+              </h1>
+            </Reveal>
 
-          {/* Subtitle */}
-          <motion.p 
-            className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-3xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-          >
-            Discover extraordinary skills in your neighborhood. Connect with verified local experts and transform your learning journey.
-          </motion.p>
+            <Reveal delay={0.12}>
+              <p className="mx-auto mt-6 max-w-3xl text-pretty text-lg leading-relaxed text-landing-muted sm:text-xl">
+                Skillsathi connects you with verified teachers nearby — for
+                pottery, guitar, yoga, coding and everything in between. In
+                person, or from home.
+              </p>
+            </Reveal>
 
-          {/* CTA Buttons */}
-          <motion.div 
-            className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-          >
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Button 
-                size="lg" 
-                className="px-8 py-6 text-lg font-semibold bg-gradient-to-r from-primary to-primary-glow hover:shadow-lg hover:shadow-primary/25 group"
-                onClick={() => navigate('/signup')}
+            <Reveal delay={0.18}>
+              <form
+                onSubmit={handleSearch}
+                className="mx-auto mt-9 flex max-w-xl items-center gap-2 rounded-full border border-landing-line bg-landing-surface p-2 pl-5 shadow-[0_18px_40px_-28px_rgba(33,26,18,0.45)]"
               >
-                Start Learning Today
-                <motion.div
-                  className="ml-2"
-                  animate={{ x: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  <ArrowRight className="w-5 h-5" />
-                </motion.div>
-              </Button>
-            </motion.div>
-            
-            <motion.button
-              className="flex items-center gap-3 px-6 py-3 rounded-lg text-foreground hover:bg-accent/50 transition-colors group"
-              whileHover={{ scale: 1.05 }}
-              onClick={() => setIsPlaying(!isPlaying)}
-            >
-              <motion.div
-                className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors"
-                whileHover={{ rotate: 360 }}
-                transition={{ duration: 0.6 }}
-              >
-                <Play className="w-5 h-5 text-primary ml-0.5" />
-              </motion.div>
-              <span className="font-medium">Watch Demo</span>
-            </motion.button>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div 
-            className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.7 }}
-          >
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                className="group"
-                whileHover={{ scale: 1.1 }}
-                transition={{ duration: 0.2 }}
-              >
-                <motion.div 
-                  className="text-3xl md:text-4xl font-bold text-primary mb-2"
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.6, delay: 0.8 + index * 0.1 }}
-                >
-                  <AnimatedCounter end={stat.value} suffix={stat.suffix} />
-                </motion.div>
-                <div className="text-sm text-muted-foreground font-medium">
-                  {stat.label}
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </motion.div>
-
-        {/* Scroll Indicator */}
-        <motion.div 
-          className="absolute bottom-8 left-1/2 transform -translate-x-1/2"
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          <div className="w-6 h-10 border-2 border-primary/30 rounded-full flex justify-center">
-            <motion.div 
-              className="w-1 h-3 bg-primary rounded-full mt-2"
-              animate={{ y: [0, 12, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-          </div>
-        </motion.div>
-      </motion.section>
-
-      {/* Features Section */}
-      <motion.section 
-        className="relative py-32 px-4"
-        style={{ y: backgroundY }}
-      >
-        <div className="max-w-7xl mx-auto">
-          <motion.div 
-            className="text-center mb-20"
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <motion.h2 
-              className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent"
-              layoutId="section-title"
-            >
-              Why Choose SkillShare?
-            </motion.h2>
-            <motion.p 
-              className="text-xl text-muted-foreground max-w-3xl mx-auto"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-            >
-              Experience learning like never before with our community-driven approach
-            </motion.p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
-            {features.map((feature, index) => (
-              <AdvancedFeatureCard
-                key={index}
-                {...feature}
-                index={index}
-              />
-            ))}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Testimonials Section */}
-      <motion.section className="relative py-32 px-4 bg-gradient-to-br from-card/50 to-accent/5">
-        <div className="max-w-7xl mx-auto">
-          <motion.div 
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h3 className="text-4xl font-bold mb-4">What Our Community Says</h3>
-            <p className="text-xl text-muted-foreground">Real stories from real learners</p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <motion.div
-                key={index}
-                className="p-8 bg-card/80 backdrop-blur-sm rounded-2xl border border-border/50 hover:border-primary/30 transition-all duration-300"
-                initial={{ opacity: 0, y: 50, rotateY: -15 }}
-                whileInView={{ 
-                  opacity: 1, 
-                  y: 0, 
-                  rotateY: 0,
-                  transition: { delay: index * 0.2 }
-                }}
-                whileHover={{ y: -5, scale: 1.02 }}
-                viewport={{ once: true }}
-              >
-                <div className="flex items-center mb-4">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-bold mr-4">
-                    {testimonial.avatar}
-                  </div>
-                  <div>
-                    <h4 className="font-semibold">{testimonial.name}</h4>
-                    <p className="text-sm text-muted-foreground">{testimonial.role}</p>
-                  </div>
-                </div>
-                <p className="text-muted-foreground italic">"{testimonial.content}"</p>
-                <div className="flex mt-4">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 text-yellow-400 fill-current" />
-                  ))}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Final CTA Section */}
-      <motion.section className="relative py-32 px-4 bg-gradient-to-r from-primary/10 via-accent/5 to-primary/10">
-        <div className="max-w-4xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <h3 className="text-5xl font-bold mb-8 bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
-              Ready to Start Your Journey?
-            </h3>
-            <p className="text-xl text-muted-foreground mb-12">
-              Join thousands of learners discovering new skills every day
-            </p>
-            
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Button 
-                size="lg" 
-                className="px-12 py-6 text-xl font-bold bg-gradient-to-r from-primary to-accent hover:shadow-2xl hover:shadow-primary/25 group relative overflow-hidden"
-                onClick={() => navigate('/signup')}
-              >
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-accent to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                <Search className="h-5 w-5 shrink-0 text-landing-muted" />
+                <input
+                  type="search"
+                  value={term}
+                  onChange={(event) => setTerm(event.target.value)}
+                  placeholder="What do you want to learn?"
+                  aria-label="Search for a skill"
+                  className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-landing-ink outline-none placeholder:text-landing-muted/70"
                 />
-                <span className="relative z-10">Get Started Now</span>
-                <motion.div
-                  className="relative z-10 ml-3"
-                  animate={{ x: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
+                <button type="submit" className={`${primaryButton} shrink-0 px-5 py-2.5`}>
+                  Find a guru
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </form>
+            </Reveal>
+
+            <Reveal delay={0.24}>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-landing-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <BadgeCheck className="h-4 w-4 text-landing-accent" />
+                  Verified gurus
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4 text-landing-accent" />
+                  Local or online
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Wallet className="h-4 w-4 text-landing-accent" />
+                  Transparent rates
+                </span>
+              </div>
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.1} className="relative mt-14">
+            <div className="relative overflow-hidden rounded-[2rem] border border-landing-line">
+              <img
+                src={heroImage}
+                alt="A learner practising pottery with two gurus, with a laptop open beside them"
+                className="h-[300px] w-full object-cover sm:h-[420px] lg:h-[520px]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+              />
+              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+                <p className="max-w-sm font-serif text-xl leading-snug text-white sm:text-2xl">
+                  Learn from people who live what they teach.
+                </p>
+                <Link
+                  to="/skills"
+                  className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#211a12] backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
-                  <Zap className="w-6 h-6" />
-                </motion.div>
-              </Button>
-            </motion.div>
-          </motion.div>
+                  Explore skills
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+            <Stamp className="absolute -top-7 right-6 h-24 w-24 sm:-top-9 sm:right-10 sm:h-28 sm:w-28" />
+          </Reveal>
         </div>
-      </motion.section>
+      </section>
+
+      {/* Skill ticker */}
+      <section
+        aria-hidden="true"
+        className="overflow-hidden border-y border-white/10 bg-[#1d1712] py-4 text-[#f4ecdf]"
+      >
+        <div className="flex w-max animate-marquee motion-reduce:animate-none">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex items-center">
+              {tickerSkills.map((skill) => (
+                <span
+                  key={`${copy}-${skill}`}
+                  className="flex items-center gap-6 whitespace-nowrap px-6 font-serif text-lg sm:text-xl"
+                >
+                  {skill}
+                  <span className="text-[#c05621]">✦</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Why Skillsathi */}
+      <section>
+        <div className="mx-auto grid max-w-6xl gap-14 px-6 py-20 sm:py-28 lg:grid-cols-[0.9fr_1.1fr]">
+          <Reveal className="self-start lg:sticky lg:top-24">
+            <p className="font-serif text-2xl italic text-landing-accent">
+              Why Skillsathi
+            </p>
+            <h2 className="mt-4 font-serif text-4xl leading-[1.08] tracking-[-0.01em] sm:text-5xl">
+              Learning that feels local, not algorithmic.
+            </h2>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-landing-muted">
+              No endless feeds, no faceless courses. Just real people nearby
+              who are good at something — and happy to teach it.
+            </p>
+            <Link
+              to="/skills"
+              className="mt-8 inline-flex items-center gap-2 font-semibold text-landing-accent underline decoration-landing-accent/30 decoration-2 underline-offset-4 transition hover:decoration-landing-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-accent focus-visible:ring-offset-2 focus-visible:ring-offset-landing-bg"
+            >
+              Browse all skills
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </Reveal>
+
+          <div className="border-y border-landing-line">
+            {features.map((feature, index) => (
+              <Reveal key={feature.title} delay={index * 0.08}>
+                <div
+                  className={`grid grid-cols-[auto_1fr] gap-5 py-7 sm:gap-8 sm:py-8 ${
+                    index > 0 ? 'border-t border-landing-line' : ''
+                  }`}
+                >
+                  <span className="font-serif text-2xl text-landing-accent/70 sm:text-3xl">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div>
+                    <h3 className="text-xl font-semibold sm:text-2xl">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-2 leading-relaxed text-landing-muted">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="border-t border-landing-line">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <Reveal>
+              <h2 className="font-serif text-4xl tracking-[-0.01em] sm:text-5xl">
+                Find your next skill.
+              </h2>
+              <p className="mt-3 text-landing-muted">
+                Start with something that catches your eye.
+              </p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <Link
+                to="/skills"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-landing-accent transition hover:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-accent focus-visible:ring-offset-2 focus-visible:ring-offset-landing-bg"
+              >
+                See everything
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Reveal>
+          </div>
+
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {categories.map((category, index) => {
+              const Icon = category.icon;
+              return (
+                <Reveal key={category.name} delay={index * 0.04}>
+                  <Link
+                    to={`/skills?q=${encodeURIComponent(category.query)}`}
+                    className="group flex h-full min-h-[9.5rem] flex-col justify-between rounded-2xl border border-landing-line bg-landing-surface p-5 transition hover:-translate-y-1 hover:border-landing-accent/50 hover:shadow-[0_18px_35px_-25px_rgba(33,26,18,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-accent focus-visible:ring-offset-2 focus-visible:ring-offset-landing-bg"
+                  >
+                    <Icon
+                      className="h-6 w-6 text-landing-accent"
+                      strokeWidth={1.75}
+                    />
+                    <span className="flex items-end justify-between gap-2">
+                      <span className="font-medium leading-tight">
+                        {category.name}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-landing-muted transition group-hover:text-landing-accent" />
+                    </span>
+                  </Link>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="border-t border-landing-line bg-landing-surface">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <Reveal className="max-w-2xl">
+            <h2 className="font-serif text-4xl leading-[1.08] tracking-[-0.01em] sm:text-5xl">
+              From curious to capable in three steps.
+            </h2>
+          </Reveal>
+
+          <div className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
+            {steps.map((step, index) => (
+              <Reveal key={step.title} delay={index * 0.08}>
+                <div className="relative">
+                  <span className="font-serif text-5xl text-landing-accent/30">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3 className="mt-4 text-xl font-semibold">{step.title}</h3>
+                  <p className="mt-2 leading-relaxed text-landing-muted">
+                    {step.description}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* For gurus */}
+      <section className="bg-[#16352a] text-[#f4ecdf]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <Reveal>
+            <p className="font-serif text-xl italic text-[#e8a15f]">
+              Teach what you know
+            </p>
+            <h2 className="mt-4 font-serif text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
+              You already know something worth teaching.
+            </h2>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-[#cfd8d0]">
+              Join as a Guru, set your own rate, and share your craft with
+              learners in your neighbourhood.
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            <ul>
+              {guruBenefits.map((benefit) => (
+                <li
+                  key={benefit}
+                  className="flex items-center gap-3 border-b border-white/10 py-3.5 first:border-t"
+                >
+                  <Check className="h-4 w-4 shrink-0 text-[#e8a15f]" />
+                  <span className="text-[#e9e4d8]">{benefit}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              to="/signup"
+              className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#e8a15f] px-6 py-3 text-sm font-semibold text-[#16352a] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a15f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#16352a]"
+            >
+              Become a guru
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Final call to action */}
+      <section>
+        <div className="mx-auto max-w-4xl px-6 py-24 text-center">
+          <Reveal>
+            <h2 className="font-serif text-4xl leading-[1.05] tracking-[-0.01em] sm:text-5xl lg:text-6xl">
+              Your next skill is closer than you think.
+            </h2>
+            <p className="mt-5 text-lg text-landing-muted">
+              Join Skillsathi and learn from someone just around the corner.
+            </p>
+            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link to="/signup" className={primaryButton}>
+                Create your free account
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/skills" className={secondaryButton}>
+                Explore skills
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
     </div>
   );
 };

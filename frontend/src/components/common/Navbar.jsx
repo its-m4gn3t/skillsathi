@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '@/store/authStore';
-import { LogOut, User, LayoutDashboard, Bell, Sun, Moon, Sparkles } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Bell, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   DropdownMenu,
@@ -94,8 +94,7 @@ const Navbar = () => {
             </nav>
           ) : (
             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground animate-fade-in">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span>Skill Connect, Where Shishya find there DHRUNACHARAYA</span>
+              <span>Local gurus. Real skills. Learn nearby.</span>
             </div>
           )}
         </div>

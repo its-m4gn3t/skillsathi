@@ -24,6 +24,15 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 243.8 91.4% 58.2%;
     --radius: 0.5rem;
+
+    /* Landing page palette: warm paper, ink and marigold */
+    --landing-bg: 36 45% 94%;
+    --landing-surface: 40 45% 97%;
+    --landing-ink: 26 30% 10%;
+    --landing-muted: 31 13% 37%;
+    --landing-line: 37 34% 84%;
+    --landing-accent: 24 76% 42%;
+    --landing-accent-soft: 34 61% 88%;
   }
 
   .dark {
@@ -65,5 +74,14 @@
     --ring: 243.8 91.4% 58.2%;           /* focus ring */
     --shadow-color: 0 0% 0% / 0.5;       /* shadows slightly lighter */
     --radius: 0.5rem;
+
+    /* Landing page palette: dark mode */
+    --landing-bg: 30 14% 7%;
+    --landing-surface: 30 16% 11%;
+    --landing-ink: 36 39% 91%;
+    --landing-muted: 33 13% 62%;
+    --landing-line: 32 16% 19%;
+    --landing-accent: 28 85% 58%;
+    --landing-accent-soft: 28 30% 18%;
   }
 }

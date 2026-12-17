@@ -13,7 +13,8 @@ const useSocketStore = create((set) => ({
       return;
     }
 
-    const newSocket = io('https://skillsathi-q8qn.onrender.com');
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:5000');
+    const newSocket = io(socketUrl);
     set({ socket: newSocket });
 
     newSocket.on('connect', () => {
