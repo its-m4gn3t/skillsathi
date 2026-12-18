@@ -144,7 +144,7 @@ const HomeFeed = () => {
     <div className="space-y-7">
       <PageHeader
         eyebrow="Home"
-        title={`Namaste, ${user?.name?.split(' ')[0] || 'there'}`}
+        title={`Welcome back, ${user?.name || 'Shishya'}`}
         subtitle="Find a local Guru, book a session or check what is next on your calendar."
         actions={(
           <Link to="/wallet" aria-label="Open wallet">
