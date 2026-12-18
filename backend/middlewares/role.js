@@ -29,4 +29,18 @@ const requirePermission = (...perms) => {
   };
 };
 
-module.exports = { authorize, requirePermission };
+// Stricter than requirePermission: point management must be tied to the Admin
+// role itself, not to overridable permission grants.
+const requireAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Not authorized' });
+  }
+
+  if (req.user.role !== 'Admin') {
+    return res.status(403).json({ message: 'Only administrators can manage points' });
+  }
+
+  return next();
+};
+
+module.exports = { authorize, requirePermission, requireAdmin };
