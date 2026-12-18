@@ -16,12 +16,20 @@ const PointTransactionSchema = new mongoose.Schema({
       'admin_adjust',
       'refund',
       'plan_bonus',
+      'ai_charge',
+      'ai_refund',
+      'qa_reward',
     ],
     required: true,
   },
   points: {
     type: Number,
     required: true,
+  },
+  bucket: {
+    type: String,
+    enum: ['purchased_points', 'bonus_points', 'earnable_balance'],
+    default: 'purchased_points',
   },
   balanceAfter: {
     type: Number,

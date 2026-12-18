@@ -18,6 +18,8 @@ const plansRoutes = require('./routes/plansRoutes');
 const walletRoutes = require('./routes/walletRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const callRoutes = require('./routes/callRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const communityRoutes = require('./routes/communityRoutes');
 const { webhookHandler } = require('./controllers/paymentController');
 
 const app = express();
@@ -62,6 +64,8 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/calls', callRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/community', communityRoutes);
 app.use(errorHandler);
 
 module.exports = app;

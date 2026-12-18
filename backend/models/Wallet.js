@@ -12,6 +12,11 @@ const WalletSchema = new mongoose.Schema({
     default: 0,
     min: 0,
   },
+  bonusPoints: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Wallet', WalletSchema);

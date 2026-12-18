@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Users, BookOpen, CalendarDays, IndianRupee, Coins, ShieldCheck, Star,
@@ -23,8 +23,10 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
+
+const SkillGraph3D = lazy(() => import('@/components/Dashboard/SkillGraph3D'));
 import {
-  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
 
 const TABS = [
@@ -318,6 +320,14 @@ const AdminPanel = () => {
     bookings: Number(row.bookings || 0),
   })), [stats]);
 
+  const growthSeries = useMemo(() => (Array.isArray(stats?.userGrowthSeries) ? stats.userGrowthSeries : []).map((row) => ({
+    month: row.month,
+    gurus: Number(row.gurus || 0),
+    shishyas: Number(row.shishyas || 0),
+    newUsers: Number(row.newUsers || 0),
+    totalUsers: Number(row.totalUsers || 0),
+  })), [stats]);
+
   const handleToggleUserStatus = async (user) => {
     const nextStatus = user.status === 'suspended' ? 'active' : 'suspended';
     try {
@@ -483,6 +493,16 @@ const AdminPanel = () => {
         </div>
 
         <Card className="p-4 sm:p-5">
+          <div className="mb-3">
+            <h2 className="font-display text-xl font-semibold tracking-tight">Platform activity graph</h2>
+            <p className="text-sm text-muted-foreground">A live 3D view of Gurus, Shishyas, skills, bookings and points.</p>
+          </div>
+          <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl sm:h-80" />}>
+            <SkillGraph3D stats={statsData} />
+          </Suspense>
+        </Card>
+
+        <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-semibold tracking-tight">Revenue & bookings</h2>
@@ -517,6 +537,63 @@ const AdminPanel = () => {
             </div>
           )}
         </Card>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="p-4 sm:p-5">
+            <div className="mb-3">
+              <h2 className="font-display text-xl font-semibold tracking-tight">Guru &amp; Shishya growth</h2>
+              <p className="text-sm text-muted-foreground">New members per month, last 6 months.</p>
+            </div>
+            {growthSeries.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">No growth data yet.</p>
+            ) : (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={growthSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <Tooltip
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
+                    />
+                    <Legend />
+                    <Area type="monotone" dataKey="gurus" name="Gurus" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} strokeWidth={2} />
+                    <Area type="monotone" dataKey="shishyas" name="Shishyas" stroke="hsl(var(--success))" fill="hsl(var(--success))" fillOpacity={0.2} strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Card>
+          <Card className="p-4 sm:p-5">
+            <div className="mb-3">
+              <h2 className="font-display text-xl font-semibold tracking-tight">Overall growth</h2>
+              <p className="text-sm text-muted-foreground">Total registered members over time.</p>
+            </div>
+            {growthSeries.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">No growth data yet.</p>
+            ) : (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={growthSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="adminTotalUsers" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <Tooltip
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
+                    />
+                    <Area type="monotone" dataKey="totalUsers" name="Total users" stroke="hsl(var(--accent-foreground))" fill="url(#adminTotalUsers)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Card>
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="p-4 sm:p-5">

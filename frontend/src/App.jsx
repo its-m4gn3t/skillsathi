@@ -30,6 +30,16 @@ const MyWorkshops = lazy(() => import('@/pages/MyWorkshops'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Unauthorized = lazy(() => import('@/pages/Unauthorized'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
+const ExploreFree = lazy(() => import('@/pages/ExploreFree'));
+const QaPage = lazy(() => import('@/pages/QaPage'));
+const Challenges = lazy(() => import('@/pages/Challenges'));
+const Showcase = lazy(() => import('@/pages/Showcase'));
+const Community = lazy(() => import('@/pages/Community'));
+const AITutor = lazy(() => import('@/pages/AITutor'));
+
+const PublicContainer = ({ children }) => (
+  <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">{children}</div>
+);
 
 const RouteFallback = () => (
   <div role="status" aria-live="polite" className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 sm:px-6 lg:px-8">
@@ -87,6 +97,10 @@ const App = () => {
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/skills" element={<SkillSearch />} />
+                <Route path="/explore/free" element={<PublicContainer><ExploreFree /></PublicContainer>} />
+                <Route path="/qa" element={<PublicContainer><QaPage /></PublicContainer>} />
+                <Route path="/challenges" element={<PublicContainer><Challenges /></PublicContainer>} />
+                <Route path="/showcase" element={<PublicContainer><Showcase /></PublicContainer>} />
                 <Route path="/design-system" element={<DesignSystem />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
@@ -177,6 +191,22 @@ const App = () => {
                   element={
                     <ProtectedRoute permission={PERMISSIONS.ADMIN_STATS_READ}>
                       <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/community"
+                  element={
+                    <ProtectedRoute>
+                      <Community />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/ai-tutor"
+                  element={
+                    <ProtectedRoute>
+                      <AITutor />
                     </ProtectedRoute>
                   }
                 />

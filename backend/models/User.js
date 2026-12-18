@@ -29,6 +29,16 @@ const UserSchema = new mongoose.Schema({
     default: 'active',
   },
   permissions: { type: [String], default: [] },
+  tier: {
+    type: String,
+    enum: ['freemium', 'basic'],
+    default: 'freemium',
+  },
+  kyc_status: {
+    type: String,
+    enum: ['pending', 'verified', 'rejected'],
+    default: 'pending',
+  },
   online: { type: Boolean, default: false },
   lastSeenAt: { type: Date },
 }, { timestamps: true });
