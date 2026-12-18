@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion as Motion } from "framer-motion";
 import api from "@/utils/api";
 import { useLocation } from "react-router-dom";
 import { Loader2, Calendar, Clock, BookOpen, PlayCircle, MoreVertical, FilePenLine, Trash2 } from "lucide-react";
@@ -98,19 +99,19 @@ const WorkshopCard = () => {
 
   return (
     <>
-      <motion.div
+      <Motion.div
         className="space-y-8"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
       >
-        <motion.h2 variants={itemVariants} className="text-3xl font-bold text-foreground">
+        <Motion.h2 variants={itemVariants} className="text-3xl font-bold text-foreground">
           Workshops
-        </motion.h2>
+        </Motion.h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {workshops.map((ws) => (
-            <motion.div
+            <Motion.div
               key={ws._id}
               variants={itemVariants}
               whileHover={{ y: -8, scale: 1.02, boxShadow: "0 15px 30px hsl(var(--shadow-color, 0 0% 0% / 0.1))" }}
@@ -171,10 +172,10 @@ const WorkshopCard = () => {
                   <p className="text-xs text-muted-foreground italic text-center pt-4">No content available</p>
                 )}
               </div>
-            </motion.div>
+            </Motion.div>
           ))}
         </div>
-      </motion.div>
+      </Motion.div>
 
       <EditWorkshopModal
         isOpen={isModalOpen}

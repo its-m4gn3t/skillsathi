@@ -1,11 +1,12 @@
 import React from 'react';
+import { motion as Motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { useNavigate } from 'react-router-dom';
 
 const NotFound = () => {
     const navigate = useNavigate();
     return (
-        <motion.div 
+        <Motion.div 
             initial={{ opacity: 0, scale: 0.95 }} 
             animate={{ opacity: 1, scale: 1 }} 
             exit={{ opacity: 0, scale: 0.95 }}
@@ -17,7 +18,7 @@ const NotFound = () => {
                 Oops! The page you are looking for does not exist. It might have been moved or deleted.
             </p>
             <Button className="mt-8" onClick={() => navigate('/')}>Go Back to Home</Button>
-        </motion.div>
+        </Motion.div>
     );
 };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion as Motion } from 'framer-motion';
 import useAuthStore from '@/store/authStore';
 import useSkillStore from '@/store/skillStore';
 import api from '@/utils/api';
@@ -155,7 +156,7 @@ const Profile = () => {
   }
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
+    <Motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
       <div className="flex flex-col md:flex-row items-start gap-8">
         
         <Card className="w-full md:w-1/3 md:sticky top-24 hover-lift">
@@ -253,7 +254,7 @@ const Profile = () => {
           <SkillForm skillToEdit={editingSkill} onSuccess={handleSuccess} />
         </DialogContent>
       </Dialog>
-    </motion.div>
+    </Motion.div>
   );
 };
 

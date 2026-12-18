@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `skillsathi-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `skillsathi-runtime-${CACHE_VERSION}`;
 const APP_SHELL = [

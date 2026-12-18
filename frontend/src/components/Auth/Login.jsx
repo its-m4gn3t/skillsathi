@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion as Motion } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
@@ -26,7 +27,7 @@ const Login = () => {
   };
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -57,7 +58,7 @@ const Login = () => {
           </div>
         </CardContent>
       </Card>
-    </motion.div>
+    </Motion.div>
   );
 };
 

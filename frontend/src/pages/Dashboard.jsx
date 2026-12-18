@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { motion as Motion } from 'framer-motion';
 import useAuthStore from '@/store/authStore';
 import useSkillStore from '@/store/skillStore';
 import api from '@/utils/api';
@@ -163,7 +164,7 @@ const Dashboard = () => {
   }
 
   return (
-    <motion.div className="space-y-8" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <Motion.div className="space-y-8" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <StatsSection user={user} bookings={guruBookings} skills={mySkills} avgRating={avgRating} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         <div className="space-y-8">
@@ -174,7 +175,7 @@ const Dashboard = () => {
             <EarningsAnalytics bookings={guruBookings} />
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 
