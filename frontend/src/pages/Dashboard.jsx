@@ -1,183 +1,371 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { motion as Motion } from 'framer-motion';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  CalendarDays, Clock, MessageSquare, Phone, Video, Wallet, Star, Check,
+  X, Loader2, RefreshCw, Sparkles, IndianRupee, CheckCircle2, XCircle,
+} from 'lucide-react';
 import useAuthStore from '@/store/authStore';
-import useSkillStore from '@/store/skillStore';
-import api from '@/utils/api';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import useCallStore from '@/store/callStore';
+import {
+  getMyBookings, getGuruBookings, cancelBooking, updateBookingStatus,
+  payForBooking, verifyPayment,
+} from '@/services/bookings';
+import { openRazorpayCheckout } from '@/components/Payments/PaymentForm';
+import ReviewDialog from '@/components/Reviews/ReviewDialog';
+import PageHeader from '@/components/ui/PageHeader';
+import StatCard from '@/components/ui/StatCard';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import EmptyState from '@/components/ui/EmptyState';
+import BottomSheet from '@/components/ui/BottomSheet';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/Avatar';
-import { Star, IndianRupee, Calendar, Users, Edit, PlusCircle, Video, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-// ✅ Recharts se zaroori components import karein
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Badge } from '@/components/ui/Badge';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 
-// --- Sub-components ---
+const initials = (name = '') => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U';
+const formatInr = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+const formatWhen = (value) => new Date(value).toLocaleString('en-IN', {
+  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
 
-const StatsSection = ({ user, bookings, avgRating }) => {
-    const totalEarnings = bookings.reduce((acc, booking) => acc + booking.totalAmount, 0);
-    const totalStudents = new Set(bookings.map(b => b.shishya._id)).size;
-    const getInitials = (name = '') => name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
-
-    return (
-        <div className="flex flex-col sm:flex-row gap-6 items-center">
-            <Avatar className="h-20 w-20"><AvatarImage src={user.avatar} /><AvatarFallback className="text-3xl">{getInitials(user.name)}</AvatarFallback></Avatar>
-            <div className="text-center sm:text-left">
-                <h1 className="text-3xl font-bold">Welcome back, {user.name.split(' ')[0]} 👋</h1>
-                <p className="text-muted-foreground">Here's your performance summary.</p>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 sm:mt-0 sm:ml-auto w-full sm:w-auto">
-                <Card className="text-center p-3"><Star className="mx-auto h-6 w-6 text-amber-400 mb-1" /><p className="text-xl font-bold">{avgRating.toFixed(1)}/5</p><p className="text-xs text-muted-foreground">Avg. Rating</p></Card>
-                <Card className="text-center p-3"><IndianRupee className="mx-auto h-6 w-6 text-green-500 mb-1" /><p className="text-xl font-bold">{totalEarnings.toLocaleString('en-IN')}</p><p className="text-xs text-muted-foreground">Total Earnings</p></Card>
-                <Card className="text-center p-3"><Calendar className="mx-auto h-6 w-6 text-blue-500 mb-1" /><p className="text-xl font-bold">{bookings.length}</p><p className="text-xs text-muted-foreground">Total Bookings</p></Card>
-                <Card className="text-center p-3"><Users className="mx-auto h-6 w-6 text-indigo-500 mb-1" /><p className="text-xl font-bold">{totalStudents}</p><p className="text-xs text-muted-foreground">Unique Students</p></Card>
-            </div>
-        </div>
-    );
+const statusVariant = (status) => {
+  if (status === 'Completed') return 'success';
+  if (status === 'Cancelled') return 'destructive';
+  if (status === 'Pending') return 'warning';
+  return 'default';
 };
 
-const UpcomingSessions = ({ bookings, loading }) => {
-    return (
-        <Card>
-            <CardHeader><CardTitle>My Bookings</CardTitle><CardDescription>All sessions booked by your learners.</CardDescription></CardHeader>
-            <CardContent>
-                {loading ? <div className="flex justify-center items-center h-24"><Loader2 className="h-6 w-6 animate-spin" /></div>
-                : bookings.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">No sessions have been booked yet.</p>
-                : <div className="space-y-4 max-h-96 overflow-y-auto pr-2">
-                    {bookings.map(booking => (
-                        <div key={booking._id} className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
-                            <div className="flex-grow"><p className="font-semibold">{booking.skill.title} with {booking.shishya.name}</p><p className="text-sm text-muted-foreground">{new Date(booking.startTime).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })} - {booking.status}</p></div>
-                            <Button variant="outline" size="sm"><Video className="mr-2 h-4 w-4" /> Join Now</Button>
-                        </div>
-                    ))}
-                  </div>
-                }
-            </CardContent>
-        </Card>
-    );
-};
+const SHISHYA_TABS = [
+  { value: 'Upcoming', label: 'Upcoming' },
+  { value: 'Completed', label: 'Completed' },
+  { value: 'Cancelled', label: 'Cancelled' },
+];
+const GURU_TABS = [
+  { value: 'Requests', label: 'Requests' },
+  { value: 'Upcoming', label: 'Upcoming' },
+  { value: 'Completed', label: 'Completed' },
+];
 
-const MySkills = ({ skills, loading }) => {
-    const navigate = useNavigate();
-    return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    {/* ✅ Text Change */}
-                    <CardTitle>My Skills</CardTitle>
-                    <CardDescription>Manage your offered skills.</CardDescription>
-                </div>
-                <Button onClick={() => navigate('/profile')}><PlusCircle className="mr-2 h-4 w-4" /> Add/Edit Skills</Button>
-            </CardHeader>
-            <CardContent>
-                {loading ? <div className="flex justify-center items-center h-24"><Loader2 className="h-6 w-6 animate-spin" /></div>
-                : skills.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">You haven't created any skills yet.</p>
-                : <div className="space-y-4">
-                    {skills.slice(0, 3).map(skill => ( // Sirf top 3 dikhayein
-                        <div key={skill._id} className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
-                             <div className="flex-grow"><p className="font-semibold">{skill.title}</p><div className="flex items-center gap-4 text-sm text-muted-foreground"><span>₹{skill.hourlyRate}/hr</span><span className={`font-medium ${skill.mode === 'Online' ? 'text-green-500' : 'text-blue-500'}`}>{skill.mode}</span></div></div>
-                             <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}><Edit className="mr-2 h-4 w-4" /> Manage</Button>
-                        </div>
-                    ))}
-                  </div>
-                }
-            </CardContent>
-        </Card>
-    );
-};
-
-// ✅ Naya, Dynamic Earnings and Analytics Section
-const EarningsAnalytics = ({ bookings }) => {
-    // useMemo ka istemal karein taaki data sirf tab process ho jab bookings change hon
-    const chartData = useMemo(() => {
-        const monthlyEarnings = {};
-        bookings.forEach(booking => {
-            const month = new Date(booking.createdAt).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
-            if (!monthlyEarnings[month]) {
-                monthlyEarnings[month] = 0;
-            }
-            monthlyEarnings[month] += booking.totalAmount;
-        });
-        // Object ko recharts ke format mein convert karein
-        return Object.keys(monthlyEarnings).map(month => ({
-            name: month,
-            Earnings: monthlyEarnings[month]
-        })).reverse(); // Taaki sabse naya mahina pehle aaye
-    }, [bookings]);
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Earnings & Analytics</CardTitle>
-                <CardDescription>Your financial performance over time.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {chartData.length > 0 ? (
-                    <div className="h-80 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => `₹${value/1000}k`} />
-                                <Tooltip
-                                    contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))" }}
-                                    labelStyle={{ color: "hsl(var(--foreground))" }}
-                                    formatter={(value) => [new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value), 'Earnings']}
-                                />
-                                <Legend iconSize={10} />
-                                <Bar dataKey="Earnings" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                ) : (
-                    <div className="h-80 bg-muted/50 rounded-lg flex flex-col items-center justify-center text-center">
-                        <BarChart className="h-12 w-12 text-muted-foreground" />
-                        <p className="mt-4 text-muted-foreground">No earnings data yet.</p>
-                        <p className="text-xs text-muted-foreground">Your monthly earnings chart will appear here once you complete some bookings.</p>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
-    );
-};
-
-// --- Main Dashboard Component ---
 const Dashboard = () => {
-  const { user } = useAuthStore();
-  const { mySkills, loading: skillsLoading, fetchMySkills } = useSkillStore();
-  const [guruBookings, setGuruBookings] = useState([]);
-  const [bookingsLoading, setBookingsLoading] = useState(true);
-  const [avgRating, setAvgRating] = useState(0);
-  
+  const user = useAuthStore((state) => state.user);
+  const refreshUser = useAuthStore((state) => state.refreshUser);
+  const initiateCall = useCallStore((state) => state.initiateCall);
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState('Upcoming');
+  const [busyId, setBusyId] = useState('');
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewBookingId, setReviewBookingId] = useState('');
+
+  const isGuru = user?.role === 'Guru';
+  const tabs = isGuru ? GURU_TABS : SHISHYA_TABS;
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = isGuru ? await getGuruBookings() : await getMyBookings();
+      setBookings(Array.isArray(res?.bookings) ? res.bookings : []);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not load your sessions.');
+    } finally {
+      setLoading(false);
+    }
+  }, [isGuru]);
+
   useEffect(() => {
-    fetchMySkills();
-    api.get('/bookings/guru')
-       .then(res => setGuruBookings(res.data))
-       .catch(err => console.error("Failed to fetch guru bookings", err))
-       .finally(() => setBookingsLoading(false));
-    api.get('/reviews/my-rating')
-       .then(res => setAvgRating(res.data.averageRating || 0))
-       .catch(err => console.error("Failed to fetch average rating", err));
-  }, [fetchMySkills]);
-  
-  if (!user) {
-    return <div className="text-center p-12"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></div>;
-  }
+    load();
+    refreshUser();
+  }, [load, refreshUser]);
+
+  useEffect(() => {
+    if (!tabs.some((item) => item.value === tab)) {
+      setTab(tabs[0].value);
+    }
+  }, [tabs, tab]);
+
+  const filtered = useMemo(() => {
+    if (isGuru) {
+      if (tab === 'Requests') return bookings.filter((b) => b.status === 'Pending');
+      if (tab === 'Upcoming') return bookings.filter((b) => b.status === 'Confirmed');
+      return bookings.filter((b) => b.status === 'Completed');
+    }
+    if (tab === 'Upcoming') return bookings.filter((b) => b.status === 'Confirmed' || b.status === 'Pending');
+    return bookings.filter((b) => b.status === tab);
+  }, [bookings, isGuru, tab]);
+
+  const summary = useMemo(() => {
+    if (isGuru) {
+      const earning = bookings
+        .filter((b) => b.status === 'Confirmed' || b.status === 'Completed')
+        .reduce((sum, b) => sum + Number(b.guruEarning ?? b.totalAmount ?? 0), 0);
+      return {
+        first: { label: 'Requests', value: bookings.filter((b) => b.status === 'Pending').length, icon: Clock, tone: 'accent' },
+        second: { label: 'Confirmed', value: bookings.filter((b) => b.status === 'Confirmed').length, icon: CalendarDays },
+        third: { label: 'Earnings', value: formatInr(earning), icon: IndianRupee, tone: 'success' },
+      };
+    }
+    const completed = bookings.filter((b) => b.status === 'Completed').length;
+    const spent = bookings
+      .filter((b) => b.status === 'Confirmed' || b.status === 'Completed')
+      .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+    return {
+      first: { label: 'Upcoming', value: bookings.filter((b) => b.status === 'Confirmed').length, icon: CalendarDays, tone: 'accent' },
+      second: { label: 'Completed', value: completed, icon: CheckCircle2 },
+      third: { label: 'Spent', value: formatInr(spent), icon: Wallet, tone: 'success' },
+    };
+  }, [bookings, isGuru]);
+
+  const withBusy = async (id, action) => {
+    setBusyId(id);
+    try {
+      await action();
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handlePay = (booking) => withBusy(booking._id, async () => {
+    try {
+      const orderRes = await payForBooking(booking._id);
+      const order = orderRes?.order;
+      await openRazorpayCheckout(order, {
+        name: user?.name,
+        email: user?.email,
+        onSuccess: async ({ orderId, paymentId, signature }) => {
+          try {
+            await verifyPayment({ orderId, paymentId, signature, purpose: 'booking' });
+            toast.success('Payment done. Session confirmed.');
+            await load();
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Payment verification failed.');
+          }
+        },
+        onDismiss: () => toast('Payment cancelled.'),
+      });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not start payment.');
+    }
+  });
+
+  const handleStatus = (booking, status) => withBusy(booking._id, async () => {
+    try {
+      await updateBookingStatus(booking._id, status);
+      toast.success(status === 'Completed' ? 'Session marked complete.' : `Session ${status.toLowerCase()}.`);
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not update the session.');
+    }
+  });
+
+  const confirmCancel = () => withBusy(cancelTarget?._id, async () => {
+    try {
+      await cancelBooking(cancelTarget._id, cancelReason.trim());
+      toast.success('Session cancelled.');
+      setCancelTarget(null);
+      setCancelReason('');
+      await load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not cancel the session.');
+    }
+  });
+
+  const startCall = (booking, type) => {
+    const peer = isGuru ? booking.shishya : booking.guru;
+    initiateCall({
+      to: peer?._id,
+      bookingId: booking._id,
+      type,
+      peer: { name: peer?.name, avatar: peer?.avatar },
+      bookingLabel: booking.skill?.title,
+    });
+  };
+
+  const renderCard = (booking) => {
+    const other = isGuru ? booking.shishya : booking.guru;
+    const busy = busyId === booking._id;
+    const isPending = booking.status === 'Pending';
+    const isConfirmed = booking.status === 'Confirmed';
+    const isCompleted = booking.status === 'Completed';
+
+    return (
+      <Card key={booking._id} className="p-4">
+        <div className="flex items-start gap-3">
+          <Avatar className="h-11 w-11">
+            <AvatarImage src={other?.avatar} alt={other?.name || 'User'} />
+            <AvatarFallback>{initials(other?.name || '')}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-sm font-semibold">{booking.skill?.title || 'Session'}</p>
+              <Badge variant={statusVariant(booking.status)}>{booking.status}</Badge>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              with {other?.name || (isGuru ? 'Learner' : 'Guru')} · {formatWhen(booking.startTime)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {booking.durationMinutes || 60} min · {booking.sessionType || 'online'} · {formatInr(booking.totalAmount)}
+              {isGuru && booking.guruEarning != null ? ` · you earn ${formatInr(booking.guruEarning)}` : ''}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {!isGuru && isPending ? (
+            <Button size="sm" onClick={() => handlePay(booking)} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />} Pay now
+            </Button>
+          ) : null}
+          {isGuru && isPending ? (
+            <>
+              <Button size="sm" onClick={() => handleStatus(booking, 'Confirmed')} disabled={busy}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Accept
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setCancelTarget(booking)} disabled={busy}>
+                <X className="h-4 w-4" /> Decline
+              </Button>
+            </>
+          ) : null}
+          {isConfirmed && !isGuru ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => startCall(booking, 'voice')} disabled={busy}>
+                <Phone className="h-4 w-4" /> Voice
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => startCall(booking, 'video')} disabled={busy}>
+                <Video className="h-4 w-4" /> Video
+              </Button>
+            </>
+          ) : null}
+          {isGuru && isConfirmed ? (
+            <Button size="sm" onClick={() => handleStatus(booking, 'Completed')} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Mark complete
+            </Button>
+          ) : null}
+          {!isPending && !isCompleted && other?._id ? (
+            <Link to={`/chat/${other._id}`}>
+              <Button size="sm" variant="outline"><MessageSquare className="h-4 w-4" /> Chat</Button>
+            </Link>
+          ) : null}
+          {isConfirmed ? (
+            <Button size="sm" variant="ghost" onClick={() => setCancelTarget(booking)} disabled={busy}>
+              <XCircle className="h-4 w-4" /> Cancel
+            </Button>
+          ) : null}
+          {!isGuru && isCompleted ? (
+            <Button size="sm" variant="outline" onClick={() => { setReviewBookingId(booking._id); setReviewOpen(true); }}>
+              <Star className="h-4 w-4" /> Write review
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+    );
+  };
 
   return (
-    <Motion.div className="space-y-8" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      <StatsSection user={user} bookings={guruBookings} skills={mySkills} avgRating={avgRating} />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        <div className="space-y-8">
-            <UpcomingSessions bookings={guruBookings} loading={bookingsLoading} />
-            <MySkills skills={mySkills} loading={skillsLoading} />
-        </div>
-        <div className="lg:sticky top-24">
-            <EarningsAnalytics bookings={guruBookings} />
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={isGuru ? 'Studio' : 'Sessions'}
+        title={isGuru ? 'Your teaching studio' : 'Your sessions'}
+        subtitle={isGuru ? 'Manage requests, upcoming sessions and earnings.' : 'Track bookings, pay, chat and join calls.'}
+        actions={(
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+        )}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard label={summary.first.label} value={summary.first.value} icon={summary.first.icon} tone={summary.first.tone} />
+        <StatCard label={summary.second.label} value={summary.second.value} icon={summary.second.icon} />
+        <StatCard label={summary.third.label} value={summary.third.value} icon={summary.third.icon} tone={summary.third.tone} />
       </div>
-    </Motion.div>
+
+      <SegmentedControl value={tab} onChange={setTab} options={tabs} />
+
+      {error ? (
+        <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-destructive">{error}</p>
+          <Button size="sm" variant="outline" onClick={load}>Retry</Button>
+        </Card>
+      ) : null}
+
+      {loading ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 w-full rounded-2xl" />)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-0">
+          <EmptyState
+            icon={CalendarDays}
+            title={`No ${tab.toLowerCase()} sessions`}
+            description={isGuru
+              ? 'New booking requests and sessions will show up here.'
+              : 'Find a skill you want to learn and book your first session.'}
+            action={!isGuru ? <Link to="/skills"><Button size="sm">Explore skills</Button></Link> : null}
+          />
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(renderCard)}
+        </div>
+      )}
+
+      {!user?.plan ? (
+        <Card className="flex flex-col gap-3 border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold">Upgrade your plan</p>
+              <p className="text-xs text-muted-foreground">
+                {isGuru ? 'Guru Pro lowers your booking fee to 5%.' : 'Shishya Plus adds 100 bonus points monthly.'}
+              </p>
+            </div>
+          </div>
+          <Link to="/pricing" className="shrink-0"><Button size="sm" variant="outline">See plans</Button></Link>
+        </Card>
+      ) : null}
+
+      <BottomSheet
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => { if (!open) { setCancelTarget(null); setCancelReason(''); } }}
+        title="Cancel this session?"
+        description="The other person will be notified. Paid sessions may need a new booking."
+        footer={(
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => { setCancelTarget(null); setCancelReason(''); }}>Keep session</Button>
+            <Button variant="destructive" className="flex-1" onClick={confirmCancel} disabled={busyId === cancelTarget?._id}>
+              {busyId === cancelTarget?._id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Cancel session
+            </Button>
+          </div>
+        )}
+      >
+        <div className="px-5 pb-2 sm:px-6">
+          <label htmlFor="cancel-reason" className="text-sm font-medium">Reason (optional)</label>
+          <textarea
+            id="cancel-reason"
+            rows={3}
+            value={cancelReason}
+            onChange={(event) => setCancelReason(event.target.value)}
+            placeholder="Let them know why you need to cancel."
+            className="mt-1.5 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </div>
+      </BottomSheet>
+
+      <ReviewDialog
+        open={reviewOpen}
+        onOpenChange={(open) => { setReviewOpen(open); if (!open) setReviewBookingId(''); }}
+        bookingId={reviewBookingId}
+        onCreated={() => { setReviewOpen(false); setReviewBookingId(''); }}
+      />
+    </div>
   );
 };
 
 export default Dashboard;
-

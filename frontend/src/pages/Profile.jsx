@@ -1,260 +1,353 @@
-import React, { useState, useEffect } from 'react';
-import { motion as Motion } from 'framer-motion';
-import useAuthStore from '@/store/authStore';
-import useSkillStore from '@/store/skillStore';
-import api from '@/utils/api';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
-import SkillForm from '@/components/Skills/SkillForm';
-import WorkshopForm from '@/components/Workshops/WorkshopForm';
-import { Button } from '@/components/ui/Button';
-import { 
-  PlusCircle, Loader2, MoreVertical, Edit, Trash2, CheckCircle, Clock, 
-  IndianRupee, Globe, Video, BookOpen, Users, Calendar 
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  Pencil, MapPin, Wallet, Sparkles, Bell, Users, ShieldCheck, LogOut,
+  Moon, Sun, Loader2, LocateFixed, CalendarDays, Coins,
 } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/DropdownMenu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
-import { useNavigate } from 'react-router-dom';
+import useAuthStore from '@/store/authStore';
+import { useTheme } from '@/context/themeContext.jsx';
+import { updateMe, updateLocation } from '@/services/users';
+import { getMyBookings } from '@/services/bookings';
+import PageHeader from '@/components/ui/PageHeader';
+import BottomSheet from '@/components/ui/BottomSheet';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { Textarea } from '@/components/ui/Textarea';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 
-// --- Sub-components ---
-
-const ProfileSkillCard = ({ skill, onEdit, onDelete }) => {
-  const navigate = useNavigate();
-  return (
-    <Card className="overflow-hidden group hover-lift border-border/50">
-      <CardContent className="p-4">
-        <div className="flex justify-between items-start">
-          <div className="space-y-1">
-            <CardTitle className="text-md font-semibold leading-tight">{skill.title}</CardTitle>
-            <CardDescription className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1">
-                <IndianRupee className="h-3 w-3" />{skill.hourlyRate}/hr
-              </span>
-              <span className={`flex items-center gap-1 font-medium ${skill.mode === 'Online' ? 'text-green-400' : 'text-blue-400'}`}>
-                {skill.mode === 'Online' ? <Video className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
-                {skill.mode}
-              </span>
-            </CardDescription>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => navigate(`/my-workshops?skillId=${skill._id}`)}>
-                <BookOpen className="mr-2 h-4 w-4" /> 
-                <span>Manage Content</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onEdit}>
-                <Edit className="mr-2 h-4 w-4" /> <span>Edit Details</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                <Trash2 className="mr-2 h-4 w-4" /> <span>Delete Skill</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
-const BookingCard = ({ booking, role }) => {
-  const navigate = useNavigate();
-  const isPending = booking.status === 'Pending';
-  const otherUser = role === 'Guru' ? booking.shishya : booking.guru;
-
-  const handleClick = () => {
-    if (role === 'Shishya') {
-      // Shishya ke liye MyWorkshops page pe redirect with skillId
-      navigate(`/my-workshops?skillId=${booking.skill._id}`);
-    } else {
-      // Guru ke liye abhi jaise hai booking page
-      navigate(`/booking/${booking.skill._id}`);
-    }
-  };
-
-  return (
-    <button 
-      onClick={handleClick}
-      className="w-full text-left transition-all duration-300 rounded-lg hover:bg-muted/80 hover-lift"
-    >
-      <div className="flex items-center p-4 gap-4 w-full">
-        <Avatar className="h-12 w-12 border-2 border-border">
-          <AvatarImage src={otherUser?.avatar} alt={otherUser?.name} />
-          <AvatarFallback className="text-lg">{otherUser?.name?.charAt(0)}</AvatarFallback>
-        </Avatar>
-        <div className="flex-grow space-y-0.5">
-          <p className="font-semibold">{booking.skill.title}</p>
-          <p className="text-sm text-muted-foreground">{role === 'Guru' ? `with ${otherUser?.name}` : `by ${otherUser?.name}`}</p>
-        </div>
-        <div className="text-right flex-shrink-0">
-          <div className={`flex items-center justify-end gap-1.5 text-xs font-semibold ${isPending ? 'text-orange-400' : 'text-green-400'}`}>
-            {isPending ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle className="h-3.5 w-3.5" />}
-            {booking.status}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {new Date(booking.startTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-          </p>
-        </div>
-      </div>
-    </button>
-  );
-};
-
-
-// --- Main Profile Page Component ---
+const initials = (name = '') => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U';
 
 const Profile = () => {
-  const { user, loading: userLoading } = useAuthStore();
-  const { mySkills, loading: skillsLoading, fetchMySkills, deleteSkill } = useSkillStore();
-  const [myBookings, setMyBookings] = useState([]);
-  const [bookingsLoading, setBookingsLoading] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [editingSkill, setEditingSkill] = useState(null);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [openWorkshopSkillId, setOpenWorkshopSkillId] = useState(null);
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
+  const logout = useAuthStore((state) => state.logout);
+  const refreshUser = useAuthStore((state) => state.refreshUser);
+  const theme = useTheme();
+  const darkMode = theme?.darkMode ?? false;
+  const toggleDarkMode = theme?.toggleDarkMode;
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ name: '', bio: '', phone: '', avatar: '', address: '' });
+  const [bookingCount, setBookingCount] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
-    const loadData = () => {
-      if (user) {
-        if (user.role === 'Guru') {
-          fetchMySkills();
-          api.get('/bookings/guru').then(res => setMyBookings(res.data)).finally(() => setBookingsLoading(false));
-        } else {
-          api.get('/bookings/').then(res => setMyBookings(res.data)).finally(() => setBookingsLoading(false));
-        }
-      }
-    };
-    if (user) loadData();
-  }, [user, fetchMySkills]);
+    refreshUser();
+    getMyBookings()
+      .then((res) => setBookingCount(Array.isArray(res?.bookings) ? res.bookings.length : 0))
+      .catch(() => setBookingCount(null));
+  }, [refreshUser]);
 
-  const getInitials = (name = '') => name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U';
-
-  const handleSuccess = () => {
-    setShowCreateForm(false);
-    setIsEditDialogOpen(false);
-    setEditingSkill(null);
-    fetchMySkills();
+  const openEdit = () => {
+    setForm({
+      name: user?.name || '',
+      bio: user?.bio || '',
+      phone: user?.phone || '',
+      avatar: user?.avatar || '',
+      address: user?.location?.address || '',
+    });
+    setEditOpen(true);
   };
 
-  const handleEditClick = (skill) => {
-    setEditingSkill(skill);
-    setIsEditDialogOpen(true);
-  };
-  
-  const handleDeleteClick = (skillId) => {
-    if (window.confirm("Are you sure you want to delete this skill? This cannot be undone.")) {
-      deleteSkill(skillId);
+  const saveProfile = async () => {
+    if (!form.name.trim()) {
+      toast.error('Name is required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await updateMe({
+        name: form.name.trim(),
+        bio: form.bio.trim(),
+        phone: form.phone.trim(),
+        avatar: form.avatar.trim(),
+      });
+      if (res?.user) setUser(res.user);
+      setEditOpen(false);
+      toast.success('Profile updated.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not update your profile.');
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (userLoading || !user) {
-    return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error('Location is not available in this browser.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const res = await updateLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+          if (res?.user) setUser(res.user);
+          toast.success('Location saved. You will see closer Gurus.');
+        } catch (err) {
+          toast.error(err?.response?.data?.message || 'Could not save your location.');
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+        toast.error('Location permission was denied.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
+  const saveAddress = async () => {
+    if (!form.address.trim()) {
+      toast.error('Enter an address first.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const coords = user?.location?.coordinates || [80.9462, 26.8467];
+      const res = await updateLocation({
+        lat: coords[1],
+        lng: coords[0],
+        address: form.address.trim(),
+      });
+      if (res?.user) setUser(res.user);
+      toast.success('Address saved.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save your address.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmLogout = () => {
+    setLogoutOpen(false);
+    logout();
+    navigate('/');
+  };
+
+  if (!user) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-24 w-full rounded-3xl" />
+        <Skeleton className="h-52 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  const roleVariant = user.role === 'Admin' ? 'default' : user.role === 'Guru' ? 'success' : 'secondary';
+  const quickLinks = [
+    { to: '/wallet', label: 'Wallet', detail: `${Number(user.wallet?.balancePoints ?? 0).toLocaleString('en-IN')} pts`, icon: Wallet },
+    { to: '/pricing', label: 'Plans & pricing', detail: user.plan?.name || 'Starter plan', icon: Sparkles },
+    { to: '/notifications', label: 'Notifications', detail: 'Session and chat updates', icon: Bell },
+  ];
+  if (user.role === 'Guru') {
+    quickLinks.push({ to: '/my-workshops', label: 'My Workshops', detail: 'Create and manage workshops', icon: Users });
+  }
+  if (user.role === 'Admin') {
+    quickLinks.push({ to: '/dashboard', label: 'Sessions', detail: 'All your bookings', icon: CalendarDays });
   }
 
   return (
-    <Motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-8">
-      <div className="flex flex-col md:flex-row items-start gap-8">
-        
-        <Card className="w-full md:w-1/3 md:sticky top-24 hover-lift">
-          <CardHeader className="items-center text-center p-8">
-            <Avatar className="h-28 w-28 mb-4 border-4 border-primary/50">
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback className="text-4xl">{getInitials(user.name)}</AvatarFallback>
-            </Avatar>
-            <CardTitle className="text-2xl">{user.name}</CardTitle>
-            <CardDescription>{user.email}</CardDescription>
-            <span className={`text-sm font-bold uppercase px-3 py-1 rounded-full mt-4 ${user.role === 'Guru' ? 'bg-indigo-500/10 text-indigo-400' : 'bg-amber-500/10 text-amber-400'}`}>{user.role}</span>
-          </CardHeader>
-        </Card>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Account"
+        title="Profile"
+        subtitle="Your details, location, preferences and shortcuts."
+        actions={(
+          <Button size="sm" variant="outline" onClick={openEdit}>
+            <Pencil className="h-4 w-4" /> Edit profile
+          </Button>
+        )}
+      />
 
-        <div className="w-full md:w-2/3 space-y-8">
-          {user.role === 'Guru' && (
-            <Card className="hover-lift">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><BookOpen className="text-primary"/> Manage Your Content</CardTitle>
-                <CardDescription>Add lessons to your skills/courses or create a new one.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {skillsLoading ? (
-                  <div className="flex justify-center py-4"><Loader2 className="h-6 w-6 animate-spin" /></div>
-                ) : mySkills.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">You haven't added any skills yet.</p>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {mySkills.map(skill => (
-                      <div key={skill._id} className="space-y-2">
-                        <ProfileSkillCard 
-                          skill={skill} 
-                          onEdit={() => handleEditClick(skill)} 
-                          onDelete={() => handleDeleteClick(skill._id)} 
-                        />
-
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => setOpenWorkshopSkillId(prev => prev === skill._id ? null : skill._id)}
-                        >
-                          {openWorkshopSkillId === skill._id ? 'Cancel Workshop' : 'Add Workshop'}
-                        </Button>
-
-                        {openWorkshopSkillId === skill._id && (
-                          <div className="mt-4">
-                            <WorkshopForm 
-                              skillId={skill._id} 
-                              onSuccess={() => {
-                                setOpenWorkshopSkillId(null);
-                                fetchMySkills();
-                              }} 
-                            />
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
-                <Button className="w-full mt-6" variant="outline" onClick={() => setShowCreateForm(!showCreateForm)}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> {showCreateForm ? 'Cancel' : 'Add New Skill'}
-                </Button>
-                {showCreateForm && <div className="mt-4"><SkillForm onSuccess={handleSuccess} /></div>}
-              </CardContent>
-            </Card>
-          )}
-
-          <Card className="hover-lift">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                {user.role === 'Guru' ? <Users className="text-primary"/> : <Calendar className="text-primary"/>}
-                {user.role === 'Guru' ? 'Student Bookings' : 'My Bookings'}
-              </CardTitle>
-              <CardDescription>Your upcoming and past sessions.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {bookingsLoading ? (
-                <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin" /></div>
-              ) : myBookings.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-10">You have no bookings.</p>
-              ) : (
-                <div className="space-y-2">
-                  {myBookings.map(booking => <BookingCard key={booking._id} booking={booking} role={user.role} />)}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+      <Card className="relative overflow-hidden p-5 sm:p-6">
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-primary/25 via-accent to-secondary" aria-hidden="true" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end">
+          <Avatar className="h-20 w-20 border-4 border-card shadow-paper sm:h-24 sm:w-24">
+            <AvatarImage src={user.avatar} alt={user.name} />
+            <AvatarFallback className="text-2xl">{initials(user.name)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-2xl font-semibold tracking-tight">{user.name}</h2>
+              <Badge variant={roleVariant}>{user.role}</Badge>
+              <Badge variant={user.status === 'suspended' ? 'destructive' : 'outline'}>
+                {user.status === 'suspended' ? 'Suspended' : 'Active'}
+              </Badge>
+              {user.plan ? <Badge variant="default">{user.plan.name}</Badge> : null}
+            </div>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{user.email}</p>
+            {user.bio ? <p className="mt-2 text-sm leading-relaxed text-foreground/90">{user.bio}</p> : null}
+            {user.location?.address ? (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {user.location.address}
+              </p>
+            ) : null}
+          </div>
         </div>
-      </div>
 
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader><DialogTitle>Edit Skill</DialogTitle></DialogHeader>
-          <SkillForm skillToEdit={editingSkill} onSuccess={handleSuccess} />
-        </DialogContent>
-      </Dialog>
-    </Motion.div>
+        <div className="relative mt-5 grid grid-cols-3 gap-3 border-t border-border pt-4">
+          <div className="text-center">
+            <p className="font-display text-2xl font-semibold">{Number(user.wallet?.balancePoints ?? 0).toLocaleString('en-IN')}</p>
+            <p className="text-xs text-muted-foreground">Points</p>
+          </div>
+          <div className="text-center">
+            <p className="font-display text-2xl font-semibold">{bookingCount == null ? '—' : bookingCount}</p>
+            <p className="text-xs text-muted-foreground">Sessions</p>
+          </div>
+          <div className="text-center">
+            <p className="font-display text-2xl font-semibold">{user.plan ? user.plan.name : 'Starter'}</p>
+            <p className="text-xs text-muted-foreground">Plan</p>
+          </div>
+        </div>
+      </Card>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">Quick links</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {quickLinks.map((link) => {
+            const Icon = link.icon;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper transition hover:border-primary/40"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{link.label}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{link.detail}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <Card className="divide-y divide-border p-0">
+        <button
+          type="button"
+          onClick={toggleDarkMode}
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-accent/60"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Theme</span>
+            <span className="block text-xs text-muted-foreground">{darkMode ? 'Dark mode is on' : 'Light mode is on'}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={useCurrentLocation}
+          disabled={locating}
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-accent/60 disabled:opacity-60"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+            {locating ? <Loader2 className="h-5 w-5 animate-spin" /> : <LocateFixed className="h-5 w-5" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">Use my location</span>
+            <span className="block text-xs text-muted-foreground">Find Gurus and skills near you.</span>
+          </span>
+        </button>
+        {user.role === 'Admin' ? (
+          <Link to="/admin" className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 transition hover:bg-accent/60">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Admin console</span>
+              <span className="block text-xs text-muted-foreground">Users, payments, plans and settings</span>
+            </span>
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setLogoutOpen(true)}
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-destructive/5"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <LogOut className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-destructive">Log out</span>
+            <span className="block text-xs text-muted-foreground">Sign out on this device.</span>
+          </span>
+        </button>
+      </Card>
+
+      <BottomSheet
+        open={editOpen}
+        onOpenChange={(open) => { if (!saving) setEditOpen(open); }}
+        title="Edit profile"
+        description="Update how other people see you."
+        footer={(
+          <Button className="w-full" onClick={saveProfile} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />} Save changes
+          </Button>
+        )}
+      >
+        <div className="space-y-3 px-5 pb-2 sm:px-6">
+          <div className="space-y-1.5">
+            <Label htmlFor="pf-name">Name</Label>
+            <Input id="pf-name" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pf-bio">Bio</Label>
+            <Textarea id="pf-bio" rows={3} value={form.bio} onChange={(event) => setForm((prev) => ({ ...prev, bio: event.target.value }))} placeholder="Tell learners about yourself." />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pf-phone">Phone</Label>
+            <Input id="pf-phone" type="tel" value={form.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pf-avatar">Avatar URL</Label>
+            <Input id="pf-avatar" type="url" value={form.avatar} onChange={(event) => setForm((prev) => ({ ...prev, avatar: event.target.value }))} placeholder="https://..." />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pf-address">Address</Label>
+            <div className="flex gap-2">
+              <Input id="pf-address" value={form.address} onChange={(event) => setForm((prev) => ({ ...prev, address: event.target.value }))} placeholder="Area, city" />
+              <Button type="button" variant="outline" size="sm" onClick={saveAddress} disabled={saving}>Save</Button>
+            </div>
+          </div>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
+        title="Log out?"
+        description="You will need to log in again to book sessions or chat."
+        footer={(
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setLogoutOpen(false)}>Stay logged in</Button>
+            <Button variant="destructive" className="flex-1" onClick={confirmLogout}>Log out</Button>
+          </div>
+        )}
+      >
+        <div className="px-5 pb-2 text-sm text-muted-foreground sm:px-6">
+          Your bookings and wallet stay safe on your account.
+        </div>
+      </BottomSheet>
+    </div>
   );
 };
 
