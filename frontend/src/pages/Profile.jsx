@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Pencil, MapPin, Wallet, Sparkles, Bell, Users, ShieldCheck, LogOut,
-  Moon, Sun, Loader2, LocateFixed, CalendarDays, Coins,
+  Moon, Sun, Loader2, LocateFixed, CalendarDays, Coins, Award,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
 import { useTheme } from '@/context/themeContext.jsx';
 import { updateMe, updateLocation } from '@/services/users';
 import { getMyBookings } from '@/services/bookings';
+import { getMyCertificates } from '@/services/certificates';
 import PageHeader from '@/components/ui/PageHeader';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Card } from '@/components/ui/Card';
@@ -38,12 +39,16 @@ const Profile = () => {
   const [bookingCount, setBookingCount] = useState(null);
   const [locating, setLocating] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [certificates, setCertificates] = useState([]);
 
   useEffect(() => {
     refreshUser();
     getMyBookings()
       .then((res) => setBookingCount(Array.isArray(res?.bookings) ? res.bookings.length : 0))
       .catch(() => setBookingCount(null));
+    getMyCertificates()
+      .then((res) => setCertificates(Array.isArray(res?.items) ? res.items : []))
+      .catch(() => setCertificates([]));
   }, [refreshUser]);
 
   const openEdit = () => {
@@ -214,6 +219,36 @@ const Profile = () => {
           </div>
         </div>
       </Card>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">My certificates</h2>
+        {certificates.length === 0 ? (
+          <Card className="p-4 text-sm text-muted-foreground">
+            No certificates yet. Complete a course or workshop with a Guru to earn one.
+          </Card>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {certificates.map((cert) => (
+              <Link
+                key={cert.credentialHash}
+                to={`/verify/${cert.credentialHash}`}
+                className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper transition hover:border-primary/40"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                  <Award className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{cert.skill?.title || 'Skillsathi certificate'}</span>
+                  <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                    Verified · Score {cert.score} · {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString('en-IN') : ''}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="font-display text-xl font-semibold tracking-tight">Quick links</h2>

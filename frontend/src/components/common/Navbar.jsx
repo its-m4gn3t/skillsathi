@@ -34,6 +34,7 @@ const PUBLIC_LINKS = [
   { to: '/explore/free', label: 'Free classes' },
   { to: '/qa', label: 'Q&A' },
   { to: '/showcase', label: 'Showcase' },
+  { to: '/jobs', label: 'Jobs' },
   { to: '/pricing', label: 'Pricing' },
 ];
 
@@ -69,6 +70,7 @@ const Navbar = ({ variant = 'public' }) => {
     { to: '/skills', label: 'Explore' },
     { to: '/ai-tutor', label: 'AI Tutor' },
     { to: '/community', label: 'Community' },
+    { to: '/jobs', label: 'Jobs' },
     { to: '/dashboard', label: 'Sessions' },
     { to: '/chat', label: 'Chat' },
   ];
@@ -79,6 +81,7 @@ const Navbar = ({ variant = 'public' }) => {
       { to: '/home', label: 'Home', end: true },
       { to: '/skills', label: 'Explore' },
       { to: '/community', label: 'Community' },
+      { to: '/jobs', label: 'Jobs' },
       { to: '/chat', label: 'Chat' },
     ];
   } else if (role === 'Guru') {
@@ -86,6 +89,7 @@ const Navbar = ({ variant = 'public' }) => {
       { to: '/home', label: 'Home', end: true },
       { to: '/skills', label: 'Explore' },
       { to: '/community', label: 'Community' },
+      { to: '/jobs', label: 'Jobs' },
       { to: '/dashboard', label: 'Studio' },
       { to: '/chat', label: 'Chat' },
       { to: '/my-workshops', label: 'Workshops' },

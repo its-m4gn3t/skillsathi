@@ -36,6 +36,9 @@ const Challenges = lazy(() => import('@/pages/Challenges'));
 const Showcase = lazy(() => import('@/pages/Showcase'));
 const Community = lazy(() => import('@/pages/Community'));
 const AITutor = lazy(() => import('@/pages/AITutor'));
+const Jobs = lazy(() => import('@/pages/Jobs'));
+const JobDetail = lazy(() => import('@/pages/JobDetail'));
+const VerifyCertificate = lazy(() => import('@/pages/VerifyCertificate'));
 
 const PublicContainer = ({ children }) => (
   <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">{children}</div>
@@ -98,6 +101,9 @@ const App = () => {
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/skills" element={<SkillSearch />} />
                 <Route path="/explore/free" element={<PublicContainer><ExploreFree /></PublicContainer>} />
+                <Route path="/jobs" element={<PublicContainer><Jobs /></PublicContainer>} />
+                <Route path="/jobs/:id" element={<PublicContainer><JobDetail /></PublicContainer>} />
+                <Route path="/verify/:hash" element={<PublicContainer><VerifyCertificate /></PublicContainer>} />
                 <Route path="/qa" element={<PublicContainer><QaPage /></PublicContainer>} />
                 <Route path="/challenges" element={<PublicContainer><Challenges /></PublicContainer>} />
                 <Route path="/showcase" element={<PublicContainer><Showcase /></PublicContainer>} />
