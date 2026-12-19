@@ -54,7 +54,7 @@ const createPointsOrder = async (req, res) => {
 
     if (amountInr === null || amountInr < minTopupInr) {
       return res.status(400).json({
-        message: `Minimum top-up amount is ₹${minTopupInr}`,
+        message: `Minimum top-up amount is NRS ${minTopupInr}`,
       });
     }
 
@@ -309,7 +309,7 @@ const fulfillPayment = async (payment) => {
       userId: payment.user,
       points,
       type: 'topup',
-      description: `Points top-up ₹${payment.amountInr}`,
+      description: `Points top-up NRS ${payment.amountInr}`,
       refType: 'Payment',
       refId: payment._id,
       idempotencyKey: `payment:${payment._id}`,

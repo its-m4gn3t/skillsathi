@@ -30,6 +30,99 @@ const STAGES = [
   { number: '05', label: 'Specialist', hint: 'Share your work and keep growing.' },
 ];
 
+const ROADMAPS = [
+  {
+    number: '01',
+    title: 'Ethical Hacking Roadmap',
+    description: 'From computer basics to professional penetration test reports.',
+    modules: 13,
+    lessons: 67,
+    duration: '9–15 months at about 10 hours a week',
+    query: 'ethical hacking',
+  },
+  {
+    number: '02',
+    title: 'Bug Bounty Roadmap',
+    description: 'Web fundamentals, recon, high-impact bugs and reports that get paid.',
+    modules: 9,
+    lessons: 44,
+    duration: '6–12 months at about 10 hours a week',
+    query: 'bug bounty',
+  },
+  {
+    number: '03',
+    title: 'Web Application Penetration Testing Roadmap',
+    description: 'Methodical web testing based on the OWASP WSTG.',
+    modules: 10,
+    lessons: 49,
+    duration: '6–10 months at about 10 hours a week',
+    query: 'web penetration testing',
+  },
+  {
+    number: '04',
+    title: 'Network Penetration Testing Roadmap',
+    description: 'Protocols, scanning, exploitation, Active Directory and reporting.',
+    modules: 11,
+    lessons: 55,
+    duration: '6–10 months at about 10 hours a week',
+    query: 'network security',
+  },
+  {
+    number: '05',
+    title: 'Red Team Operations Roadmap',
+    description: 'Adversary simulation that makes defenders stronger.',
+    modules: 9,
+    lessons: 42,
+    duration: '12–24 months after you can already pass practical pentest labs',
+    query: 'red team',
+  },
+  {
+    number: '06',
+    title: 'OSINT Roadmap',
+    description: 'Open-source intelligence, done accurately and ethically.',
+    modules: 8,
+    lessons: 32,
+    duration: '3–6 months at about 6–8 hours a week',
+    query: 'osint',
+  },
+  {
+    number: '07',
+    title: 'Digital Forensics Roadmap',
+    description: 'File systems, evidence handling, disk, memory and log analysis.',
+    modules: 8,
+    lessons: 35,
+    duration: '6–12 months at about 10 hours a week',
+    query: 'digital forensics',
+  },
+  {
+    number: '08',
+    title: 'Malware Analysis Roadmap',
+    description: 'Safe labs, static and dynamic analysis, and reverse engineering basics.',
+    modules: 8,
+    lessons: 34,
+    duration: '9–18 months at about 10 hours a week',
+    query: 'malware analysis',
+  },
+  {
+    number: '09',
+    title: 'Cloud Security Roadmap',
+    description: 'Identity, networking, storage, auditing, logging and containers in the cloud.',
+    modules: 9,
+    lessons: 37,
+    duration: '6–12 months at about 10 hours a week',
+    query: 'cloud security',
+  },
+  {
+    number: '10',
+    title: 'SOC Analyst & Threat Intelligence Roadmap',
+    description: 'Logs, SIEM, monitoring, investigation, threat intelligence and detection engineering.',
+    modules: 10,
+    lessons: 44,
+    duration: 'Self-paced at about 10 hours a week',
+    query: 'soc analyst',
+  },
+];
+
 const ANCHOR_LINKS = [
   { href: '#start-here', label: 'Start here' },
   { href: '#classes', label: 'Free classes' },
@@ -368,6 +461,41 @@ const ExploreFree = () => {
             </li>
           ))}
         </ol>
+
+        <div className="space-y-3">
+          <h3 className="font-display text-xl font-semibold tracking-tight text-landing-ink">Roadmaps</h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            {ROADMAPS.map((roadmap) => (
+              <article
+                key={roadmap.number}
+                className="flex flex-col rounded-2xl border border-landing-line bg-landing-surface p-5 shadow-paper transition hover:border-landing-accent/50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-landing-accent">
+                    Roadmap {roadmap.number}
+                  </p>
+                  <span className="shrink-0 rounded-full border border-landing-line px-2.5 py-1 text-[11px] font-semibold text-landing-muted">
+                    Not started
+                  </span>
+                </div>
+                <h4 className="mt-2 font-display text-xl font-semibold leading-tight tracking-tight text-landing-ink">
+                  {roadmap.title}
+                </h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-landing-muted">{roadmap.description}</p>
+                <div className="mt-3 space-y-1 text-xs text-landing-muted">
+                  <p>{roadmap.modules} modules · {roadmap.lessons} lessons</p>
+                  <p>{roadmap.duration}</p>
+                </div>
+                <Link
+                  to={`/skills?q=${encodeURIComponent(roadmap.query)}`}
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-landing-accent"
+                >
+                  Find a Guru for this roadmap <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section id="classes" className="scroll-mt-24 space-y-5">

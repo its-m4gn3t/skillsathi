@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 const faqs = [
   {
     q: 'How do points work?',
-    a: 'You top up points at ₹1 = 1 point. Voice and video calls use 10 points per minute and paid sessions show the platform fee before you confirm.',
+    a: 'You add points by contacting the admin from your wallet. NRS 1 = 1 point. Voice and video calls use 10 points per minute and paid sessions show the platform fee before you confirm.',
   },
   {
     q: 'What does a premium plan add?',
@@ -122,7 +122,7 @@ const Pricing = () => {
       <PageHeader
         eyebrow="Plans"
         title="Learn more. Teach proudly."
-        subtitle="Start free, then pick a plan that fits how you learn or teach. Prices in INR."
+        subtitle="Start free, then pick a plan that fits how you learn or teach. Prices in NRS."
         actions={(
           <SegmentedControl
             value={billingInterval}
@@ -184,14 +184,14 @@ const Pricing = () => {
                 </div>
 
                 <div className="mt-4 flex items-end gap-1.5">
-                  <span className="font-display text-4xl font-semibold leading-none tracking-tight">₹{price}</span>
+                  <span className="font-display text-4xl font-semibold leading-none tracking-tight">NRS {price}</span>
                   {price > 0 ? (
                     <span className="pb-1 text-sm text-muted-foreground">/ {billingInterval === 'yearly' ? 'year' : 'month'}</span>
                   ) : null}
                 </div>
                 {billingInterval === 'yearly' && Number(plan.priceMonthly) > 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    ₹{Number(plan.priceMonthly)} if billed monthly
+                    NRS {Number(plan.priceMonthly)} if billed monthly
                   </p>
                 ) : null}
 
@@ -235,8 +235,8 @@ const Pricing = () => {
         <div className="flex items-start gap-3">
           <Coins className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold">₹100 = {100 * Number(pricing.pointsPerRupee || 1)} points</p>
-            <p className="text-xs text-muted-foreground">Simple top-ups from ₹{pricing.minTopupInr} in your wallet.</p>
+            <p className="text-sm font-semibold">NRS 100 = {100 * Number(pricing.pointsPerRupee || 1)} points</p>
+            <p className="text-xs text-muted-foreground">Contact the admin from your wallet to load points.</p>
           </div>
         </div>
         <div className="flex items-start gap-3">

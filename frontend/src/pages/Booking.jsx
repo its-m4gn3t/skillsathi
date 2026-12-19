@@ -197,7 +197,7 @@ const Booking = () => {
               {rating > 0 ? rating.toFixed(1) : 'New'} {reviewSummary.count > 0 ? `(${reviewSummary.count})` : ''}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-4 w-4" /> ₹{skill.hourlyRate}/hr
+              <Clock className="h-4 w-4" /> NRS {skill.hourlyRate}/hr
             </span>
             {skill.location?.address && (
               <span className="inline-flex items-center gap-1">
@@ -332,15 +332,15 @@ const Booking = () => {
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-muted-foreground">
                       <span>Session subtotal</span>
-                      <span>₹{Number(quote.subtotal).toFixed(2)}</span>
+                      <span>NRS {Number(quote.subtotal).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>Platform fee ({Math.round(quote.commissionRate * 100)}%)</span>
-                      <span>₹{Number(quote.commissionAmount).toFixed(2)}</span>
+                      <span>NRS {Number(quote.commissionAmount).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-semibold">
                       <span>Total</span>
-                      <span>₹{Number(quote.totalAmount).toFixed(2)}</span>
+                      <span>NRS {Number(quote.totalAmount).toFixed(2)}</span>
                     </div>
                   </div>
                 )}

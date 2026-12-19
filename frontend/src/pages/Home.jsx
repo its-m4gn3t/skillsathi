@@ -362,7 +362,7 @@ const Home = () => {
                   <p className="text-sm font-semibold text-landing-ink">Guitar with Aarav</p>
                   <p className="flex items-center gap-1 text-xs text-landing-muted">
                     <Star className="h-3.5 w-3.5 fill-landing-accent text-landing-accent" />
-                    5.0 · from ₹450 / session
+                    5.0 · from NRS 450 / session
                   </p>
                 </div>
               </div>

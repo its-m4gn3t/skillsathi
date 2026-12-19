@@ -1,16 +1,18 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Users, BookOpen, CalendarDays, IndianRupee, Coins, ShieldCheck, Star,
   Search, RefreshCw, Loader2, Coins as PointsIcon, Settings as SettingsIcon,
   ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon, Eye, Trash2,
-  UserPlus, GraduationCap, Presentation, MessagesSquare,
+  UserPlus, GraduationCap, Presentation, MessagesSquare, MessageCircle, Send,
 } from 'lucide-react';
 import {
   getStats, getUsers, createUser, getUserDetails, updateUser, deleteUser,
   getSkills, updateSkill, getBookings,
   getTransactions, getPayments, adjustWallet, getPlans, createPlan, updatePlan,
   getAuditLogs, getSettings, updateSettings,
+  getSupportThreads, getSupportThread, sendSupportReply as postSupportReply,
+  loadSupportPoints,
 } from '@/services/admin';
 import PageHeader from '@/components/ui/PageHeader';
 import StatCard from '@/components/ui/StatCard';
@@ -26,7 +28,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 
-const SkillGraph3D = lazy(() => import('@/components/Dashboard/SkillGraph3D'));
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
@@ -34,6 +35,7 @@ import {
 const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'users', label: 'Users' },
+  { value: 'support', label: 'Top-up chat' },
   { value: 'skills', label: 'Skills' },
   { value: 'bookings', label: 'Sessions' },
   { value: 'payments', label: 'Payments' },
@@ -46,7 +48,7 @@ const STATUS_OPTIONS = ['all', 'active', 'suspended'];
 const SKILL_STATUS_OPTIONS = ['all', 'active', 'flagged'];
 const BOOKING_STATUS_OPTIONS = ['all', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
-const formatInr = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+const formatInr = (value) => `NRS ${Number(value || 0).toLocaleString('en-IN')}`;
 const formatDate = (value) => (value
   ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
   : '—');
@@ -162,6 +164,18 @@ const AdminPanel = () => {
   const [recordLoading, setRecordLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
+
+  const [supportThreads, setSupportThreads] = useState([]);
+  const [supportThreadsLoading, setSupportThreadsLoading] = useState(false);
+  const [supportActiveId, setSupportActiveId] = useState(null);
+  const [supportChat, setSupportChat] = useState(null);
+  const [supportChatLoading, setSupportChatLoading] = useState(false);
+  const [supportText, setSupportText] = useState('');
+  const [supportSending, setSupportSending] = useState(false);
+  const [loadPointsValue, setLoadPointsValue] = useState('');
+  const [loadNote, setLoadNote] = useState('');
+  const [loadingPoints, setLoadingPoints] = useState(false);
+  const supportMessagesRef = useRef(null);
 
   const [skills, setSkills] = useState({ items: [], page: 1, total: 0, totalPages: 1 });
   const [skillFilters, setSkillFilters] = useState({ q: '', status: 'all', featured: 'all' });
@@ -342,8 +356,102 @@ const AdminPanel = () => {
     }
   }, [logAction]);
 
+  const fetchSupportThreads = useCallback(async (silent = false) => {
+    if (!silent) setSupportThreadsLoading(true);
+    try {
+      const res = await getSupportThreads();
+      setSupportThreads(Array.isArray(res?.threads) ? res.threads : []);
+    } catch (err) {
+      if (!silent) toast.error(err?.response?.data?.message || 'Could not load top-up chats.');
+    } finally {
+      if (!silent) setSupportThreadsLoading(false);
+    }
+  }, []);
+
+  const openSupportThread = useCallback(async (userId, silent = false) => {
+    if (!userId) return;
+    if (!silent) setSupportChatLoading(true);
+    try {
+      const res = await getSupportThread(userId);
+      setSupportChat(res);
+    } catch (err) {
+      if (!silent) toast.error(err?.response?.data?.message || 'Could not load this chat.');
+    } finally {
+      if (!silent) setSupportChatLoading(false);
+    }
+  }, []);
+
+  const selectSupportThread = (userId) => {
+    setSupportActiveId(userId);
+    setSupportChat(null);
+    setSupportText('');
+    setLoadPointsValue('');
+    setLoadNote('');
+    openSupportThread(userId);
+  };
+
+  useEffect(() => {
+    if (tab !== 'support') return undefined;
+    const timer = setInterval(() => fetchSupportThreads(true), 8000);
+    return () => clearInterval(timer);
+  }, [tab, fetchSupportThreads]);
+
+  useEffect(() => {
+    if (tab !== 'support' || !supportActiveId) return undefined;
+    const timer = setInterval(() => openSupportThread(supportActiveId, true), 5000);
+    return () => clearInterval(timer);
+  }, [tab, supportActiveId, openSupportThread]);
+
+  useEffect(() => {
+    if (tab === 'support' && supportMessagesRef.current) {
+      supportMessagesRef.current.scrollTop = supportMessagesRef.current.scrollHeight;
+    }
+  }, [tab, supportChat, supportActiveId]);
+
+  const sendSupportReply = async () => {
+    const content = supportText.trim();
+    if (!content) {
+      toast.error('Type a reply first.');
+      return;
+    }
+    if (!supportActiveId) return;
+    setSupportSending(true);
+    try {
+      await postSupportReply(supportActiveId, content);
+      setSupportText('');
+      await Promise.all([openSupportThread(supportActiveId, true), fetchSupportThreads(true)]);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not send the reply.');
+    } finally {
+      setSupportSending(false);
+    }
+  };
+
+  const submitLoadPoints = async () => {
+    if (!supportActiveId) return;
+    const points = Number(loadPointsValue);
+    if (!Number.isInteger(points) || points <= 0) {
+      toast.error('Enter a positive whole number of points.');
+      return;
+    }
+    setLoadingPoints(true);
+    try {
+      const res = await loadSupportPoints(supportActiveId, { points, note: loadNote.trim() });
+      toast.success(`${points.toLocaleString('en-IN')} points loaded. New balance: ${Number(res?.balancePoints || 0).toLocaleString('en-IN')} pts.`);
+      setLoadPointsValue('');
+      setLoadNote('');
+      await Promise.all([openSupportThread(supportActiveId, true), fetchSupportThreads(true)]);
+      loadStats();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not load points.');
+    } finally {
+      setLoadingPoints(false);
+    }
+  };
+
   useEffect(() => {
     if (tab === 'users') fetchUsers(1, false);
+    if (tab === 'support') fetchSupportThreads();
     if (tab === 'skills') fetchSkills(1, false);
     if (tab === 'bookings') fetchBookings(1, false);
     if (tab === 'payments') fetchPayments(1, false, payMode);
@@ -639,16 +747,6 @@ const AdminPanel = () => {
         </div>
 
         <Card className="p-4 sm:p-5">
-          <div className="mb-3">
-            <h2 className="font-display text-xl font-semibold tracking-tight">Platform activity graph</h2>
-            <p className="text-sm text-muted-foreground">A live 3D view of Gurus, Shishyas, skills, bookings and points.</p>
-          </div>
-          <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl sm:h-80" />}>
-            <SkillGraph3D stats={statsData} />
-          </Suspense>
-        </Card>
-
-        <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-xl font-semibold tracking-tight">Revenue & bookings</h2>
@@ -672,7 +770,7 @@ const AdminPanel = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => (Number(value) >= 100000 ? `₹${(Number(value) / 100000).toFixed(1)}L` : `₹${value}`)} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => (Number(value) >= 100000 ? `NRS ${(Number(value) / 100000).toFixed(1)}L` : `NRS ${value}`)} />
                   <Tooltip
                     contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
                     formatter={(value, name) => [name === 'revenue' ? formatInr(value) : value, name === 'revenue' ? 'Revenue' : 'Bookings']}
@@ -784,6 +882,195 @@ const AdminPanel = () => {
               </ul>
             )}
           </Card>
+        </div>
+      </div>
+    );
+  };
+
+  const renderSupport = () => {
+    const activeThread = supportThreads.find((thread) => String(thread.user?._id) === String(supportActiveId));
+    const activeUser = supportChat?.user || activeThread?.user || null;
+    const balancePoints = Number(supportChat?.balancePoints ?? activeThread?.balancePoints ?? 0);
+    const messages = Array.isArray(supportChat?.messages) ? supportChat.messages : [];
+
+    return (
+      <div className="space-y-4">
+        <Card className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold tracking-tight">Top-up chat</h2>
+              <p className="text-sm text-muted-foreground">Read user messages, reply, and load points to their wallet.</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => fetchSupportThreads()} disabled={supportThreadsLoading}>
+              <RefreshCw className={`mr-1.5 h-4 w-4 ${supportThreadsLoading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
+          </div>
+        </Card>
+
+        <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+          <Card className="max-h-[560px] space-y-2 overflow-y-auto p-3">
+            {supportThreadsLoading && supportThreads.length === 0 ? (
+              <div className="space-y-2">
+                {[0, 1, 2].map((item) => <Skeleton key={item} className="h-16 w-full rounded-2xl" />)}
+              </div>
+            ) : supportThreads.length === 0 ? (
+              <div className="px-2 py-10 text-center">
+                <MessageCircle className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                <p className="mt-3 text-sm font-semibold">No top-up chats yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  When a user sends a message from their wallet, the chat will show here.
+                </p>
+              </div>
+            ) : (
+              supportThreads.map((thread) => {
+                const threadUser = thread.user || {};
+                const active = String(threadUser._id) === String(supportActiveId);
+                return (
+                  <button
+                    key={threadUser._id}
+                    type="button"
+                    onClick={() => selectSupportThread(threadUser._id)}
+                    className={`flex w-full items-start gap-3 rounded-2xl border p-3 text-left transition ${
+                      active ? 'border-primary bg-accent' : 'border-border bg-card hover:border-primary/40'
+                    }`}
+                  >
+                    <Avatar className="h-9 w-9 shrink-0">
+                      <AvatarImage src={threadUser.avatar && threadUser.avatar !== 'default_avatar_url' ? threadUser.avatar : undefined} alt={threadUser.name || 'User'} />
+                      <AvatarFallback>{initials(threadUser.name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-sm font-semibold">{threadUser.name || 'User'}</p>
+                        {Number(thread.unreadCount) > 0 ? (
+                          <Badge variant="destructive">{thread.unreadCount}</Badge>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {threadUser.role || 'User'} · {Number(thread.balancePoints || 0).toLocaleString('en-IN')} pts
+                      </p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">{thread.lastMessage?.content || 'No messages yet'}</p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </Card>
+
+          {!activeUser ? (
+            <Card className="flex min-h-[420px] flex-col items-center justify-center gap-3 p-8 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <MessageCircle className="h-7 w-7" />
+              </div>
+              <h2 className="font-display text-xl font-semibold">Select a chat</h2>
+              <p className="max-w-xs text-sm text-muted-foreground">
+                Pick a user from the list to read the chat and load points.
+              </p>
+            </Card>
+          ) : (
+            <Card className="flex min-h-[520px] flex-col overflow-hidden p-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar className="h-10 w-10 shrink-0">
+                    <AvatarImage src={activeUser.avatar && activeUser.avatar !== 'default_avatar_url' ? activeUser.avatar : undefined} alt={activeUser.name || 'User'} />
+                    <AvatarFallback>{initials(activeUser.name)}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{activeUser.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{activeUser.email} · {activeUser.role}</p>
+                  </div>
+                </div>
+                <Badge variant="secondary" className="shrink-0">
+                  <WalletIcon className="mr-1 h-3.5 w-3.5" /> {balancePoints.toLocaleString('en-IN')} pts
+                </Badge>
+              </div>
+
+              <div className="border-b border-border bg-accent/40 p-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Load points</p>
+                <div className="grid gap-2 sm:grid-cols-[130px_1fr_auto]">
+                  <div className="space-y-1">
+                    <Label htmlFor="support-points" className="text-xs">Points</Label>
+                    <Input
+                      id="support-points"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
+                      value={loadPointsValue}
+                      onChange={(event) => setLoadPointsValue(event.target.value)}
+                      placeholder="For example 100"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="support-note" className="text-xs">Note (optional)</Label>
+                    <Input
+                      id="support-note"
+                      value={loadNote}
+                      onChange={(event) => setLoadNote(event.target.value)}
+                      placeholder="For example paid NRS 100 in cash"
+                      maxLength={200}
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button className="w-full sm:w-auto" onClick={submitLoadPoints} disabled={loadingPoints}>
+                      {loadingPoints ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                      Load points
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div ref={supportMessagesRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-accent/20 p-4" style={{ maxHeight: '320px' }}>
+                {supportChatLoading && messages.length === 0 ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-2/3 rounded-2xl" />
+                    <Skeleton className="ml-auto h-12 w-2/3 rounded-2xl" />
+                  </div>
+                ) : messages.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">No messages yet.</p>
+                ) : (
+                  messages.map((message) => {
+                    const fromAdmin = String(message.sender) !== String(activeUser._id);
+                    return (
+                      <div key={message._id} className={`flex ${fromAdmin ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-paper ${
+                            fromAdmin
+                              ? 'rounded-br-sm bg-primary text-primary-foreground'
+                              : 'rounded-bl-sm border border-border bg-card text-foreground'
+                          }`}
+                        >
+                          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                          <p className={`mt-1 text-[10px] ${fromAdmin ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                            {fromAdmin ? 'You' : (activeUser.name || 'User')} · {formatDate(message.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-border p-3">
+                <Input
+                  aria-label="Reply to user"
+                  value={supportText}
+                  onChange={(event) => setSupportText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      if (!supportSending) sendSupportReply();
+                    }
+                  }}
+                  placeholder="Type a reply..."
+                  maxLength={2000}
+                />
+                <Button onClick={sendSupportReply} disabled={supportSending || !supportText.trim()}>
+                  {supportSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  Reply
+                </Button>
+              </div>
+            </Card>
+          )}
         </div>
       </div>
     );
@@ -1110,7 +1397,7 @@ const AdminPanel = () => {
             <p className="text-xs text-muted-foreground">{Math.round(Number(settingsForm.callPlatformShare || 0) * 100)}% kept by the platform</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="set-min">Minimum top-up (₹)</Label>
+            <Label htmlFor="set-min">Minimum top-up (NRS)</Label>
             <Input id="set-min" type="number" min="1" value={settingsForm.minTopupInr} onChange={(event) => setSettingsForm((prev) => ({ ...prev, minTopupInr: event.target.value }))} />
           </div>
           <div className="space-y-1.5">
@@ -1208,6 +1495,7 @@ const AdminPanel = () => {
 
       {tab === 'overview' && renderOverview()}
       {tab === 'users' && renderUsers()}
+      {tab === 'support' && renderSupport()}
       {tab === 'skills' && renderSkills()}
       {tab === 'bookings' && renderBookings()}
       {tab === 'payments' && renderPayments()}
@@ -1274,11 +1562,11 @@ const AdminPanel = () => {
               <Input id="plan-order" type="number" value={planForm.order} onChange={(event) => setPlanForm((prev) => ({ ...prev, order: event.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="plan-monthly">Monthly price (₹)</Label>
+              <Label htmlFor="plan-monthly">Monthly price (NRS)</Label>
               <Input id="plan-monthly" type="number" min="0" value={planForm.priceMonthly} onChange={(event) => setPlanForm((prev) => ({ ...prev, priceMonthly: event.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="plan-yearly">Yearly price (₹)</Label>
+              <Label htmlFor="plan-yearly">Yearly price (NRS)</Label>
               <Input id="plan-yearly" type="number" min="0" value={planForm.priceYearly} onChange={(event) => setPlanForm((prev) => ({ ...prev, priceYearly: event.target.value }))} />
             </div>
             <div className="space-y-1.5">

@@ -124,7 +124,7 @@ const MyWorkshops = () => {
             <h3 className="font-display text-lg font-semibold leading-tight">{workshop.title}</h3>
             <p className="text-xs text-muted-foreground">by {workshop.guru?.name || 'Guru'} · {formatDate(workshop.dateTime)}</p>
           </div>
-          <Badge variant="secondary">{workshop.price ? `₹${workshop.price}` : 'Free'}</Badge>
+          <Badge variant="secondary">{workshop.price ? `NRS ${workshop.price}` : 'Free'}</Badge>
         </div>
         <p className="line-clamp-2 text-sm text-muted-foreground">{workshop.description}</p>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
