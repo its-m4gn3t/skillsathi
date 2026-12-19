@@ -6,7 +6,10 @@ import {
   ReceiptText, Loader2, MessageSquare, Send, MessageCircle,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
-import { getBillingMe, getWallet, getWalletTransactions } from '@/services/billing';
+import {
+  getBillingMe, getWallet, getWalletTransactions,
+  getPaymentProviders, initiateEsewaPoints, initiateKhaltiPoints,
+} from '@/services/billing';
 import { getSupportChat, sendSupportMessage } from '@/services/support';
 import PageHeader from '@/components/ui/PageHeader';
 import EmptyState from '@/components/ui/EmptyState';
@@ -58,6 +61,9 @@ const Wallet = () => {
   const [chatLoading, setChatLoading] = useState(false);
   const [chatText, setChatText] = useState('');
   const [chatSending, setChatSending] = useState(false);
+  const [providers, setProviders] = useState({ esewa: false, khalti: false });
+  const [payAmount, setPayAmount] = useState('100');
+  const [paying, setPaying] = useState('');
   const messagesRef = useRef(null);
 
   const pricing = billing?.pricing || {
@@ -89,6 +95,17 @@ const Wallet = () => {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    getPaymentProviders()
+      .then((res) => setProviders({ esewa: Boolean(res?.esewa), khalti: Boolean(res?.khalti) }))
+      .catch(() => {});
+    const params = new URLSearchParams(window.location.search);
+    const topup = params.get('topup');
+    if (topup === 'success') toast.success('Payment received. Points are added to your wallet.');
+    if (topup === 'failed') toast.error('Payment failed or was cancelled.');
+    if (topup) window.history.replaceState({}, '', '/wallet');
+  }, []);
 
   const loadChat = useCallback(async (silent = false) => {
     if (!silent) setChatLoading(true);
@@ -134,6 +151,39 @@ const Wallet = () => {
       toast.error(err?.response?.data?.message || 'Could not send the message.');
     } finally {
       setChatSending(false);
+    }
+  };
+
+  const handleOnlineTopup = async (provider) => {
+    const amount = Number(payAmount);
+    const minTopup = Number(pricing.minTopupInr) || 1;
+    if (!Number.isInteger(amount) || amount < minTopup) {
+      toast.error(`Enter a whole amount of at least NRS ${minTopup}.`);
+      return;
+    }
+    setPaying(provider);
+    try {
+      if (provider === 'esewa') {
+        const res = await initiateEsewaPoints(amount);
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = res.formUrl;
+        Object.entries(res.fields || {}).forEach(([key, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = key;
+          input.value = String(value);
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+        return;
+      }
+      const res = await initiateKhaltiPoints(amount);
+      if (res?.paymentUrl) window.location.assign(res.paymentUrl);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not start the online payment.');
+      setPaying('');
     }
   };
 
@@ -342,6 +392,42 @@ const Wallet = () => {
         )}
       >
         <div className="space-y-3">
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <p className="text-sm font-semibold">Pay online</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Pay with eSewa or Khalti. Points load to your wallet right after the payment is checked.
+            </p>
+            {providers.esewa || providers.khalti ? (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <div className="min-w-[120px] flex-1 space-y-1">
+                  <label htmlFor="topup-amount" className="text-xs font-semibold text-muted-foreground">Amount (NRS)</label>
+                  <Input
+                    id="topup-amount"
+                    type="number"
+                    min={Number(pricing.minTopupInr) || 1}
+                    step="1"
+                    value={payAmount}
+                    onChange={(event) => setPayAmount(event.target.value)}
+                  />
+                </div>
+                {providers.esewa ? (
+                  <Button type="button" variant="outline" size="sm" onClick={() => handleOnlineTopup('esewa')} disabled={Boolean(paying)}>
+                    {paying === 'esewa' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Pay with eSewa
+                  </Button>
+                ) : null}
+                {providers.khalti ? (
+                  <Button type="button" variant="outline" size="sm" onClick={() => handleOnlineTopup('khalti')} disabled={Boolean(paying)}>
+                    {paying === 'khalti' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Pay with Khalti
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-2 rounded-xl bg-accent/50 px-3 py-2 text-xs text-muted-foreground">
+                Online payment is not set up yet. Ask the admin in the chat below.
+              </p>
+            )}
+          </div>
+
           <div className="flex flex-wrap gap-2">
             {QUICK_MESSAGES.map((quick) => (
               <button

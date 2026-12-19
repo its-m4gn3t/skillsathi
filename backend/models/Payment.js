@@ -26,6 +26,11 @@ const PaymentSchema = new mongoose.Schema({
     type: String,
     enum: ['monthly', 'yearly'],
   },
+  provider: {
+    type: String,
+    enum: ['razorpay', 'esewa', 'khalti'],
+    default: 'razorpay',
+  },
   status: {
     type: String,
     enum: ['created', 'paid', 'failed', 'refunded'],

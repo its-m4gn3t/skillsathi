@@ -466,6 +466,7 @@ const webhookHandler = async (req, res) => {
 };
 
 module.exports = {
+  fulfillPayment,
   createPointsOrder,
   createBookingOrder,
   createSubscriptionOrder,
