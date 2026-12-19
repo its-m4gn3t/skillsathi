@@ -3,10 +3,12 @@ import toast from 'react-hot-toast';
 import {
   Users, BookOpen, CalendarDays, IndianRupee, Coins, ShieldCheck, Star,
   Search, RefreshCw, Loader2, Coins as PointsIcon, Settings as SettingsIcon,
-  ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon,
+  ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon, Eye, Trash2,
+  UserPlus, GraduationCap, Presentation, MessagesSquare,
 } from 'lucide-react';
 import {
-  getStats, getUsers, updateUser, getSkills, updateSkill, getBookings,
+  getStats, getUsers, createUser, getUserDetails, updateUser, deleteUser,
+  getSkills, updateSkill, getBookings,
   getTransactions, getPayments, adjustWallet, getPlans, createPlan, updatePlan,
   getAuditLogs, getSettings, updateSettings,
 } from '@/services/admin';
@@ -41,7 +43,6 @@ const TABS = [
 ];
 
 const STATUS_OPTIONS = ['all', 'active', 'suspended'];
-const ROLE_OPTIONS = ['all', 'Shishya', 'Guru', 'Admin'];
 const SKILL_STATUS_OPTIONS = ['all', 'active', 'flagged'];
 const BOOKING_STATUS_OPTIONS = ['all', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
@@ -92,6 +93,36 @@ const EmptyCard = ({ icon, title, description }) => (
   </Card>
 );
 
+const defaultUserForm = {
+  name: '', email: '', password: '', role: 'Shishya', status: 'active', kyc_status: 'pending', phone: '', bio: '',
+};
+
+const userToForm = (user) => ({
+  name: user.name || '',
+  email: user.email || '',
+  password: '',
+  role: user.role || 'Shishya',
+  status: user.status || 'active',
+  kyc_status: user.kyc_status || 'pending',
+  phone: user.phone || '',
+  bio: user.bio || '',
+});
+
+const ROLE_CHIPS = [
+  { value: 'all', label: 'All' },
+  { value: 'Guru', label: 'Gurus' },
+  { value: 'Shishya', label: 'Shishyas' },
+  { value: 'Admin', label: 'Admins' },
+];
+
+const KYC_OPTIONS = ['pending', 'verified', 'rejected'];
+
+const kycVariant = (status) => {
+  if (status === 'verified') return 'success';
+  if (status === 'rejected') return 'destructive';
+  return 'warning';
+};
+
 const defaultPlanForm = {
   code: '', name: '', audience: 'all', priceMonthly: '0', priceYearly: '0',
   includedPoints: '0', commissionRate: '', features: '', active: true, popular: false, order: '0',
@@ -122,6 +153,15 @@ const AdminPanel = () => {
   const [adjustTarget, setAdjustTarget] = useState(null);
   const [adjustForm, setAdjustForm] = useState({ points: '', reason: '' });
   const [adjusting, setAdjusting] = useState(false);
+  const [userSheetOpen, setUserSheetOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [userForm, setUserForm] = useState(defaultUserForm);
+  const [savingUser, setSavingUser] = useState(false);
+  const [recordTarget, setRecordTarget] = useState(null);
+  const [recordData, setRecordData] = useState(null);
+  const [recordLoading, setRecordLoading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(false);
 
   const [skills, setSkills] = useState({ items: [], page: 1, total: 0, totalPages: 1 });
   const [skillFilters, setSkillFilters] = useState({ q: '', status: 'all', featured: 'all' });
@@ -167,13 +207,13 @@ const AdminPanel = () => {
     loadStats();
   }, [loadStats]);
 
-  const fetchUsers = useCallback(async (nextPage = 1, append = false) => {
+  const fetchUsers = useCallback(async (nextPage = 1, append = false, filters = userFilters) => {
     setUsersLoading(true);
     try {
       const res = await getUsers({
         page: nextPage, limit: 20,
-        q: userFilters.q.trim() || undefined,
-        role: userFilters.role, status: userFilters.status,
+        q: filters.q.trim() || undefined,
+        role: filters.role, status: filters.status,
       });
       setUsers((prev) => ({
         items: append ? [...prev.items, ...(res.items || [])] : (res.items || []),
@@ -332,27 +372,126 @@ const AdminPanel = () => {
     const nextStatus = user.status === 'suspended' ? 'active' : 'suspended';
     try {
       const res = await updateUser(user._id, { status: nextStatus });
-      setUsers((prev) => ({
-        ...prev,
-        items: prev.items.map((item) => (item._id === user._id ? { ...item, ...res.user } : item)),
-      }));
+      replaceUserInList(res.user);
+      setRecordTarget((prev) => (prev && prev._id === user._id ? { ...prev, ...res.user } : prev));
+      setRecordData((prev) => (prev && prev.user && prev.user._id === user._id ? { ...prev, user: { ...prev.user, ...res.user } } : prev));
       toast.success(nextStatus === 'suspended' ? 'User suspended.' : 'User reactivated.');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not update user.');
     }
   };
 
+  const replaceUserInList = (updated) => {
+    setUsers((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => (item._id === updated._id ? { ...item, ...updated } : item)),
+    }));
+  };
+
   const handleRoleChange = async (user, role) => {
     if (role === user.role) return;
     try {
       const res = await updateUser(user._id, { role });
-      setUsers((prev) => ({
-        ...prev,
-        items: prev.items.map((item) => (item._id === user._id ? { ...item, ...res.user } : item)),
-      }));
+      replaceUserInList(res.user);
       toast.success(`Role changed to ${role}.`);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not update role.');
+    }
+  };
+
+  const applyRoleFilter = (role) => {
+    const next = { ...userFilters, role };
+    setUserFilters(next);
+    fetchUsers(1, false, next);
+  };
+
+  const openCreateUser = () => {
+    setEditingUser(null);
+    setUserForm(defaultUserForm);
+    setUserSheetOpen(true);
+  };
+
+  const openEditUser = (user) => {
+    setEditingUser(user);
+    setUserForm(userToForm(user));
+    setUserSheetOpen(true);
+  };
+
+  const saveUser = async () => {
+    if (!userForm.name.trim() || !userForm.email.trim()) {
+      toast.error('Name and email are required.');
+      return;
+    }
+    if (!editingUser && userForm.password.length < 6) {
+      toast.error('Password must be at least 6 characters.');
+      return;
+    }
+    const payload = {
+      name: userForm.name.trim(),
+      email: userForm.email.trim(),
+      role: userForm.role,
+      status: userForm.status,
+      kyc_status: userForm.kyc_status,
+      phone: userForm.phone.trim(),
+      bio: userForm.bio.trim(),
+    };
+    if (!editingUser) payload.password = userForm.password;
+    setSavingUser(true);
+    try {
+      if (editingUser) {
+        const res = await updateUser(editingUser._id, payload);
+        replaceUserInList(res.user);
+        if (recordTarget && recordTarget._id === editingUser._id) setRecordTarget(res.user);
+        toast.success('User updated.');
+      } else {
+        await createUser(payload);
+        toast.success('User created.');
+      }
+      setUserSheetOpen(false);
+      fetchUsers(1, false);
+      if (tab === 'overview') loadStats();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save the user.');
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
+  const openRecords = async (user) => {
+    setRecordTarget(user);
+    setRecordData(null);
+    setRecordLoading(true);
+    try {
+      const res = await getUserDetails(user._id);
+      setRecordData(res);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not load user records.');
+    } finally {
+      setRecordLoading(false);
+    }
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!deleteTarget) return;
+    setDeletingUser(true);
+    try {
+      await deleteUser(deleteTarget._id);
+      toast.success(`${deleteTarget.name} was deleted.`);
+      setUsers((prev) => ({
+        ...prev,
+        items: prev.items.filter((item) => item._id !== deleteTarget._id),
+        total: Math.max((prev.total || 1) - 1, 0),
+      }));
+      setDeleteTarget(null);
+      if (recordTarget && recordTarget._id === deleteTarget._id) {
+        setRecordTarget(null);
+        setRecordData(null);
+      }
+      loadStats();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not delete the user.');
+    } finally {
+      setDeletingUser(false);
     }
   };
 
@@ -492,6 +631,13 @@ const AdminPanel = () => {
           <StatCard label="Admins" value={Number(statsData.admins || 0).toLocaleString('en-IN')} hint="Active console access" icon={ShieldCheck} />
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Gurus" value={Number(statsData.gurus || 0).toLocaleString('en-IN')} hint={`${statsData.pendingKycGurus || 0} waiting for KYC review`} icon={GraduationCap} />
+          <StatCard label="Shishyas" value={Number(statsData.shishyas || 0).toLocaleString('en-IN')} hint={`${statsData.suspendedUsers || 0} suspended accounts`} icon={Users} />
+          <StatCard label="Free classes" value={Number(statsData.freeClasses || 0).toLocaleString('en-IN')} hint="Published by Gurus" icon={Presentation} />
+          <StatCard label="Community" value={Number(statsData.qaSubmissions || 0).toLocaleString('en-IN')} hint={`Q&A posts · ${statsData.challenges || 0} challenges · ${statsData.showcases || 0} projects`} icon={MessagesSquare} />
+        </div>
+
         <Card className="p-4 sm:p-5">
           <div className="mb-3">
             <h2 className="font-display text-xl font-semibold tracking-tight">Platform activity graph</h2>
@@ -517,7 +663,7 @@ const AdminPanel = () => {
           ) : (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                <AreaChart data={revenueSeries} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
                   <defs>
                     <linearGradient id="adminRevenue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
@@ -526,7 +672,7 @@ const AdminPanel = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => `₹${value}`} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => (Number(value) >= 100000 ? `₹${(Number(value) / 100000).toFixed(1)}L` : `₹${value}`)} />
                   <Tooltip
                     contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
                     formatter={(value, name) => [name === 'revenue' ? formatInr(value) : value, name === 'revenue' ? 'Revenue' : 'Bookings']}
@@ -657,11 +803,32 @@ const AdminPanel = () => {
             className="pl-9"
           />
         </div>
-        <FilterSelect label="Roles" value={userFilters.role} onChange={(value) => setUserFilters((prev) => ({ ...prev, role: value }))} options={ROLE_OPTIONS} />
-        <FilterSelect label="Statuses" value={userFilters.status} onChange={(value) => setUserFilters((prev) => ({ ...prev, status: value }))} options={STATUS_OPTIONS} />
-        <Button onClick={() => fetchUsers(1, false)} disabled={usersLoading}>
-          {usersLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Apply
+        <FilterSelect
+          label="Statuses"
+          value={userFilters.status}
+          onChange={(value) => { const next = { ...userFilters, status: value }; setUserFilters(next); fetchUsers(1, false, next); }}
+          options={STATUS_OPTIONS}
+        />
+        <Button onClick={openCreateUser}>
+          <UserPlus className="h-4 w-4" /> Add user
         </Button>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter users by role">
+        {ROLE_CHIPS.map((chip) => (
+          <button
+            key={chip.value}
+            type="button"
+            aria-pressed={userFilters.role === chip.value}
+            onClick={() => applyRoleFilter(chip.value)}
+            className={`min-h-[38px] rounded-full border px-4 text-sm font-semibold transition ${
+              userFilters.role === chip.value
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-foreground hover:border-primary/40'
+            }`}
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
 
       {usersLoading && users.items.length === 0 ? (
@@ -680,10 +847,14 @@ const AdminPanel = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold">{user.name}</p>
+                    <Badge variant={user.role === 'Admin' ? 'default' : user.role === 'Guru' ? 'success' : 'secondary'}>{user.role}</Badge>
                     <Badge variant={statusVariant(user.status)}>{user.status}</Badge>
+                    {user.role === 'Guru' ? (
+                      <Badge variant={kycVariant(user.kyc_status)}>KYC {user.kyc_status || 'pending'}</Badge>
+                    ) : null}
                     {user.plan ? <Badge variant="outline">{user.plan.name}</Badge> : null}
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}{user.phone ? ` · ${user.phone}` : ''}</p>
                   <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                     <PointsIcon className="h-3.5 w-3.5" /> {Number(user.wallet?.balancePoints || 0).toLocaleString('en-IN')} pts · joined {formatDate(user.createdAt)}
                   </p>
@@ -696,11 +867,20 @@ const AdminPanel = () => {
                     {['Shishya', 'Guru', 'Admin'].map((role) => <SelectItem key={role} value={role}>{role}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                <Button size="sm" variant="outline" onClick={() => openRecords(user)}>
+                  <Eye className="h-4 w-4" /> Records
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => openEditUser(user)}>
+                  <Pencil className="h-4 w-4" /> Edit
+                </Button>
                 <Button size="sm" variant="outline" onClick={() => { setAdjustTarget(user); setAdjustForm({ points: '', reason: '' }); }}>
                   <WalletIcon className="h-4 w-4" /> Points
                 </Button>
                 <Button size="sm" variant={user.status === 'suspended' ? 'default' : 'destructive'} onClick={() => handleToggleUserStatus(user)}>
                   {user.status === 'suspended' ? 'Reactivate' : 'Suspend'}
+                </Button>
+                <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(user)} aria-label={`Delete ${user.name}`}>
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
             </Card>
@@ -1124,6 +1304,235 @@ const AdminPanel = () => {
               Popular
             </label>
           </div>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={userSheetOpen}
+        onOpenChange={(open) => { if (!savingUser) setUserSheetOpen(open); }}
+        title={editingUser ? `Edit ${editingUser.name}` : 'Add user'}
+        description={editingUser ? 'Update profile, role, KYC status and account status.' : 'Create a Guru, Shishya or Admin account.'}
+        footer={(
+          <Button className="w-full" onClick={saveUser} disabled={savingUser}>
+            {savingUser ? <Loader2 className="h-4 w-4 animate-spin" /> : editingUser ? <Pencil className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+            {editingUser ? 'Save changes' : 'Create user'}
+          </Button>
+        )}
+      >
+        <div className="space-y-3 px-5 pb-2 sm:px-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="user-name">Full name</Label>
+              <Input id="user-name" value={userForm.name} onChange={(event) => setUserForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Name" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-email">Email</Label>
+              <Input id="user-email" type="email" value={userForm.email} onChange={(event) => setUserForm((prev) => ({ ...prev, email: event.target.value }))} placeholder="name@example.com" />
+            </div>
+            {!editingUser ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="user-password">Password</Label>
+                <Input id="user-password" type="password" value={userForm.password} onChange={(event) => setUserForm((prev) => ({ ...prev, password: event.target.value }))} placeholder="At least 6 characters" />
+              </div>
+            ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="user-phone">Phone</Label>
+              <Input id="user-phone" value={userForm.phone} onChange={(event) => setUserForm((prev) => ({ ...prev, phone: event.target.value }))} placeholder="Optional" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-role">Role</Label>
+              <Select value={userForm.role} onValueChange={(value) => setUserForm((prev) => ({ ...prev, role: value }))}>
+                <SelectTrigger id="user-role"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {['Shishya', 'Guru', 'Admin'].map((role) => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-status">Account status</Label>
+              <Select value={userForm.status} onValueChange={(value) => setUserForm((prev) => ({ ...prev, status: value }))}>
+                <SelectTrigger id="user-status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {['active', 'suspended'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-kyc">KYC status</Label>
+              <Select value={userForm.kyc_status} onValueChange={(value) => setUserForm((prev) => ({ ...prev, kyc_status: value }))}>
+                <SelectTrigger id="user-kyc"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {KYC_OPTIONS.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="user-bio">Bio</Label>
+            <Textarea id="user-bio" rows={3} value={userForm.bio} onChange={(event) => setUserForm((prev) => ({ ...prev, bio: event.target.value }))} placeholder="Short profile note" />
+          </div>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={Boolean(recordTarget)}
+        onOpenChange={(open) => { if (!open) { setRecordTarget(null); setRecordData(null); } }}
+        title={recordTarget ? `${recordTarget.name} · record` : 'User record'}
+        description={recordTarget ? `${recordTarget.email} · joined ${formatDate(recordTarget.createdAt)}` : ''}
+        className="sm:max-w-2xl"
+        footer={recordTarget ? (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => openEditUser(recordTarget)}>
+              <Pencil className="h-4 w-4" /> Edit user
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => { setAdjustTarget(recordTarget); setAdjustForm({ points: '', reason: '' }); }}>
+              <WalletIcon className="h-4 w-4" /> Adjust points
+            </Button>
+            <Button
+              size="sm"
+              variant={recordTarget.status === 'suspended' ? 'default' : 'destructive'}
+              onClick={() => handleToggleUserStatus(recordTarget)}
+            >
+              {recordTarget.status === 'suspended' ? 'Reactivate' : 'Suspend'}
+            </Button>
+          </div>
+        ) : null}
+      >
+        <div className="space-y-4 px-5 pb-2 sm:px-6">
+          {recordLoading ? (
+            <div className="space-y-3">{[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-12 rounded-xl" />)}</div>
+          ) : !recordData ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No record loaded.</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={recordData.user.role === 'Admin' ? 'default' : recordData.user.role === 'Guru' ? 'success' : 'secondary'}>{recordData.user.role}</Badge>
+                <Badge variant={statusVariant(recordData.user.status)}>{recordData.user.status}</Badge>
+                <Badge variant={kycVariant(recordData.user.kyc_status)}>KYC {recordData.user.kyc_status}</Badge>
+                {recordData.user.plan ? <Badge variant="outline">{recordData.user.plan.name}</Badge> : null}
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="text-muted-foreground">Balance</p>
+                  <p className="mt-1 font-display text-lg font-semibold">{Number(recordData.record.wallet.balancePoints || 0).toLocaleString('en-IN')} pts</p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="text-muted-foreground">Bonus</p>
+                  <p className="mt-1 font-display text-lg font-semibold">{Number(recordData.record.wallet.bonusPoints || 0).toLocaleString('en-IN')} pts</p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="text-muted-foreground">Bookings</p>
+                  <p className="mt-1 font-display text-lg font-semibold">{recordData.record.counts.bookings}</p>
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-3">
+                  <p className="text-muted-foreground">{recordData.user.role === 'Guru' ? 'Skills' : 'Reviews'}</p>
+                  <p className="mt-1 font-display text-lg font-semibold">{recordData.user.role === 'Guru' ? recordData.record.counts.skills : recordData.record.counts.reviews}</p>
+                </div>
+              </div>
+
+              {recordData.user.phone || recordData.user.address || recordData.user.bio ? (
+                <div className="space-y-1 rounded-xl border border-border bg-background/60 p-3 text-xs text-muted-foreground">
+                  {recordData.user.phone ? <p><span className="font-semibold text-foreground">Phone:</span> {recordData.user.phone}</p> : null}
+                  {recordData.user.address ? <p><span className="font-semibold text-foreground">Address:</span> {recordData.user.address}</p> : null}
+                  {recordData.user.bio ? <p><span className="font-semibold text-foreground">Bio:</span> {recordData.user.bio}</p> : null}
+                </div>
+              ) : null}
+
+              {recordData.user.role === 'Guru' && recordData.record.skills.length > 0 ? (
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Skills</h3>
+                  <ul className="space-y-1.5">
+                    {recordData.record.skills.map((skill) => (
+                      <li key={skill._id} className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="truncate font-medium">{skill.title}</span>
+                        <span className="shrink-0 text-muted-foreground">{formatInr(skill.hourlyRate)}/hr · {skill.status || 'active'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Recent bookings</h3>
+                {recordData.record.recentBookings.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No bookings yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {recordData.record.recentBookings.map((booking) => (
+                      <li key={booking._id} className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{booking.skill?.title || 'Skill'}</span>
+                          <span className="block truncate text-muted-foreground">{booking.shishya?.name || 'Shishya'} → {booking.guru?.name || 'Guru'} · {formatDate(booking.startTime)}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span>{formatInr(booking.totalAmount)}</span>
+                          <Badge variant={statusVariant(booking.status)}>{booking.status}</Badge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Recent point history</h3>
+                {recordData.record.transactions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No point movements yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {recordData.record.transactions.map((tx) => (
+                      <li key={tx._id} className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{tx.description || tx.type}</span>
+                          <span className="block text-muted-foreground">{tx.type} · {formatDate(tx.createdAt)}</span>
+                        </span>
+                        <span className={`shrink-0 font-semibold ${Number(tx.points) >= 0 ? 'text-success' : 'text-destructive'}`}>
+                          {Number(tx.points) > 0 ? '+' : ''}{Number(tx.points || 0).toLocaleString('en-IN')} pts
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {recordData.record.reviews.length > 0 ? (
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold">Recent reviews</h3>
+                  <ul className="space-y-1.5">
+                    {recordData.record.reviews.map((review) => (
+                      <li key={review._id} className="rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="block font-medium">{review.skill?.title || 'Skill'} · {review.rating}/5</span>
+                        <span className="block text-muted-foreground">{review.comment}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => { if (!open && !deletingUser) setDeleteTarget(null); }}
+        title={deleteTarget ? `Delete ${deleteTarget.name}?` : 'Delete user'}
+        description="This removes the account, wallet and subscription. Past bookings and payments stay as records."
+        footer={(
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setDeleteTarget(null)} disabled={deletingUser}>Cancel</Button>
+            <Button variant="destructive" className="flex-1" onClick={confirmDeleteUser} disabled={deletingUser}>
+              {deletingUser ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete user
+            </Button>
+          </div>
+        )}
+      >
+        <div className="px-5 pb-2 text-sm text-muted-foreground sm:px-6">
+          {deleteTarget ? (
+            <p>
+              You are about to delete <span className="font-semibold text-foreground">{deleteTarget.name}</span> ({deleteTarget.email}, {deleteTarget.role}). This cannot be undone.
+            </p>
+          ) : null}
         </div>
       </BottomSheet>
     </div>

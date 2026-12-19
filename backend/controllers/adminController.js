@@ -8,16 +8,23 @@ const Payment = require('../models/Payment');
 const Wallet = require('../models/Wallet');
 const PointTransaction = require('../models/PointTransaction');
 const Subscription = require('../models/Subscription');
+const FreeClass = require('../models/FreeClass');
+const QASubmission = require('../models/QASubmission');
+const Challenge = require('../models/Challenge');
+const ProjectShowcase = require('../models/ProjectShowcase');
+const Review = require('../models/Review');
 const { getPlatformSettings } = require('../utils/settings');
 const { logAudit } = require('../utils/audit');
 const { adjustWallet } = require('../utils/wallet');
 
 const ROLES = ['Guru', 'Shishya', 'Admin'];
 const STATUSES = ['active', 'suspended'];
+const KYC_STATUSES = ['pending', 'verified', 'rejected'];
 const PLAN_AUDIENCES = ['all', 'Shishya', 'Guru'];
 const SKILL_STATUSES = ['active', 'flagged'];
 const BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const parsePagination = (query = {}, defaultLimit = 20) => {
@@ -77,7 +84,10 @@ const formatAdminUser = (user, wallet, subscription, planMap) => {
     bio: user.bio,
     phone: user.phone,
     location: user.location,
+    address: user.location && user.location.address ? user.location.address : '',
     status: user.status || 'active',
+    kyc_status: user.kyc_status || 'pending',
+    tier: user.tier || 'freemium',
     online: Boolean(user.online),
     permissions: Array.isArray(user.permissions) ? user.permissions : [],
     lastSeenAt: user.lastSeenAt,
@@ -266,6 +276,12 @@ exports.getStats = async (req, res, next) => {
       recentBookings,
       revenueSeries,
       userGrowthSeries,
+      pendingKycGurus,
+      suspendedUsers,
+      freeClasses,
+      qaSubmissions,
+      challenges,
+      showcases,
     ] = await Promise.all([
       User.countDocuments({}),
       User.countDocuments({ role: 'Guru' }),
@@ -283,7 +299,7 @@ exports.getStats = async (req, res, next) => {
         { $group: { _id: null, total: { $sum: '$balancePoints' } } },
       ]),
       User.find({})
-        .select('name email role avatar status createdAt')
+        .select('name email role avatar status kyc_status createdAt')
         .sort({ createdAt: -1 })
         .limit(5)
         .lean(),
@@ -296,6 +312,12 @@ exports.getStats = async (req, res, next) => {
         .lean(),
       buildRevenueSeries(),
       buildUserGrowthSeries(),
+      User.countDocuments({ role: 'Guru', kyc_status: 'pending' }),
+      User.countDocuments({ status: 'suspended' }),
+      FreeClass.countDocuments({}),
+      QASubmission.countDocuments({}),
+      Challenge.countDocuments({}),
+      ProjectShowcase.countDocuments({}),
     ]);
 
     const revenueInr = revenueAgg.length ? Math.round((revenueAgg[0].total || 0) * 100) / 100 : 0;
@@ -314,6 +336,12 @@ exports.getStats = async (req, res, next) => {
         revenueInr,
         pointsCirculating,
         pendingReports: 0,
+        pendingKycGurus,
+        suspendedUsers,
+        freeClasses,
+        qaSubmissions,
+        challenges,
+        showcases,
       },
       recentUsers: recentUsersRaw.map((user) => ({
         ...user,
@@ -403,6 +431,202 @@ exports.getUsers = async (req, res, next) => {
   }
 };
 
+const validateNewUserPayload = (body = {}) => {
+  const data = {};
+  const errors = [];
+
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name) errors.push('name is required');
+  else data.name = name.slice(0, 80);
+
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!EMAIL_RE.test(email)) errors.push('A valid email is required');
+  else data.email = email;
+
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (password.length < 6) errors.push('password must be at least 6 characters');
+
+  data.role = body.role === undefined ? 'Shishya' : body.role;
+  if (!ROLES.includes(data.role)) errors.push(`role must be one of ${ROLES.join(', ')}`);
+
+  data.status = body.status === undefined ? 'active' : body.status;
+  if (!STATUSES.includes(data.status)) errors.push(`status must be one of ${STATUSES.join(', ')}`);
+
+  data.kyc_status = body.kyc_status === undefined
+    ? (data.role === 'Guru' ? 'pending' : 'verified')
+    : body.kyc_status;
+  if (!KYC_STATUSES.includes(data.kyc_status)) errors.push(`kyc_status must be one of ${KYC_STATUSES.join(', ')}`);
+
+  if (body.phone !== undefined) {
+    if (typeof body.phone !== 'string') errors.push('phone must be a string');
+    else data.phone = body.phone.trim();
+  }
+  if (body.bio !== undefined) {
+    if (typeof body.bio !== 'string') errors.push('bio must be a string');
+    else data.bio = body.bio.trim();
+  }
+  if (body.permissions !== undefined) {
+    if (!Array.isArray(body.permissions) || body.permissions.some((perm) => typeof perm !== 'string')) {
+      errors.push('permissions must be an array of strings');
+    } else {
+      data.permissions = Array.from(new Set(body.permissions.map((perm) => perm.trim()).filter(Boolean)));
+    }
+  }
+
+  return { data, errors, password };
+};
+
+exports.createUser = async (req, res, next) => {
+  try {
+    const { data, errors, password } = validateNewUserPayload(req.body || {});
+    if (errors.length) return res.status(400).json({ message: errors.join('; ') });
+
+    const existing = await User.findOne({ email: data.email });
+    if (existing) return res.status(400).json({ message: 'Email already exists' });
+
+    let created;
+    try {
+      created = await User.create({ ...data, password });
+    } catch (error) {
+      if (error && error.code === 11000) return res.status(400).json({ message: 'Email already exists' });
+      throw error;
+    }
+
+    await logAudit({
+      req,
+      action: 'user.create',
+      targetType: 'User',
+      targetId: created._id,
+      meta: { email: created.email, role: created.role, name: created.name },
+    });
+
+    const safe = created.toObject();
+    delete safe.password;
+    return res.status(201).json({
+      user: formatAdminUser(safe, { balancePoints: 0 }, null, new Map()),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+exports.getUserDetails = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const user = await User.findById(req.params.id).select('-password').lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const [wallet, subscription, plans] = await Promise.all([
+      Wallet.findOne({ user: user._id }).lean(),
+      Subscription.findOne({ user: user._id, status: 'active' }).sort({ expiresAt: -1 }).lean(),
+      Plan.find({}).lean(),
+    ]);
+
+    const activeSubscription = isActiveSubscription(subscription) ? subscription : null;
+    const planMap = new Map(plans.map((plan) => [plan.code, plan]));
+    const bookingFilter = { $or: [{ guru: user._id }, { shishya: user._id }] };
+    const reviewFilter = { $or: [{ guru: user._id }, { shishya: user._id }] };
+
+    const [
+      recentBookings, bookingCount, skills, skillCount, transactions, transactionCount,
+      reviews, reviewCount,
+    ] = await Promise.all([
+      Booking.find(bookingFilter)
+        .populate('skill', 'title hourlyRate mode')
+        .populate('guru', 'name email')
+        .populate('shishya', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
+      Booking.countDocuments(bookingFilter),
+      user.role === 'Guru'
+        ? Skill.find({ guru: user._id }).sort({ createdAt: -1 }).limit(10).lean()
+        : Promise.resolve([]),
+      user.role === 'Guru' ? Skill.countDocuments({ guru: user._id }) : Promise.resolve(0),
+      PointTransaction.find({ user: user._id }).sort({ createdAt: -1 }).limit(10).lean(),
+      PointTransaction.countDocuments({ user: user._id }),
+      Review.find(reviewFilter)
+        .populate('skill', 'title')
+        .populate('shishya', 'name')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      Review.countDocuments(reviewFilter),
+    ]);
+
+    return res.json({
+      user: formatAdminUser(user, wallet, activeSubscription, planMap),
+      record: {
+        wallet: {
+          balancePoints: wallet ? Number(wallet.balancePoints) || 0 : 0,
+          bonusPoints: wallet ? Number(wallet.bonusPoints) || 0 : 0,
+        },
+        counts: {
+          bookings: bookingCount,
+          skills: skillCount,
+          transactions: transactionCount,
+          reviews: reviewCount,
+        },
+        recentBookings,
+        skills,
+        transactions,
+        reviews,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+exports.deleteUser = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const actorId = req.user ? String(req.user._id || req.user.id) : null;
+    if (actorId && actorId === String(user._id)) {
+      return res.status(400).json({ message: 'You cannot delete your own account' });
+    }
+
+    const currentStatus = user.status || 'active';
+    if (user.role === 'Admin' && currentStatus === 'active') {
+      const remainingAdmins = await User.countDocuments({
+        _id: { $ne: user._id },
+        role: 'Admin',
+        $or: [{ status: 'active' }, { status: { $exists: false } }, { status: null }],
+      });
+      if (!remainingAdmins) {
+        return res.status(400).json({ message: 'Cannot delete the last active admin' });
+      }
+    }
+
+    await Promise.all([
+      User.deleteOne({ _id: user._id }),
+      Wallet.deleteOne({ user: user._id }),
+      Subscription.deleteMany({ user: user._id }),
+    ]);
+
+    await logAudit({
+      req,
+      action: 'user.delete',
+      targetType: 'User',
+      targetId: user._id,
+      meta: { email: user.email, role: user.role, name: user.name },
+    });
+
+    return res.json({ success: true, id: user._id });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 exports.updateUser = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -433,12 +657,52 @@ exports.updateUser = async (req, res, next) => {
       updates.permissions = Array.from(new Set(body.permissions.map((perm) => perm.trim()).filter(Boolean)));
     }
 
+    if (body.name !== undefined) {
+      if (typeof body.name !== 'string' || !body.name.trim()) {
+        return res.status(400).json({ message: 'name is required' });
+      }
+      updates.name = body.name.trim().slice(0, 80);
+    }
+
+    if (body.email !== undefined) {
+      if (typeof body.email !== 'string' || !EMAIL_RE.test(body.email.trim())) {
+        return res.status(400).json({ message: 'A valid email is required' });
+      }
+      updates.email = body.email.trim().toLowerCase();
+    }
+
+    if (body.phone !== undefined) {
+      if (typeof body.phone !== 'string') {
+        return res.status(400).json({ message: 'phone must be a string' });
+      }
+      updates.phone = body.phone.trim();
+    }
+
+    if (body.bio !== undefined) {
+      if (typeof body.bio !== 'string') {
+        return res.status(400).json({ message: 'bio must be a string' });
+      }
+      updates.bio = body.bio.trim();
+    }
+
+    if (body.kyc_status !== undefined) {
+      if (!KYC_STATUSES.includes(body.kyc_status)) {
+        return res.status(400).json({ message: `kyc_status must be one of ${KYC_STATUSES.join(', ')}` });
+      }
+      updates.kyc_status = body.kyc_status;
+    }
+
     if (!Object.keys(updates).length) {
       return res.status(400).json({ message: 'No valid fields provided' });
     }
 
     const user = await User.findById(req.params.id).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found' });
+
+    if (updates.email) {
+      const duplicate = await User.findOne({ _id: { $ne: user._id }, email: updates.email });
+      if (duplicate) return res.status(400).json({ message: 'Email already exists' });
+    }
 
     const nextRole = updates.role || user.role;
     const currentStatus = user.status || 'active';
@@ -464,13 +728,21 @@ exports.updateUser = async (req, res, next) => {
       }
     }
 
-    const updated = await User.findByIdAndUpdate(
-      user._id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    )
-      .select('-password')
-      .lean();
+    let updated;
+    try {
+      updated = await User.findByIdAndUpdate(
+        user._id,
+        { $set: updates },
+        { new: true, runValidators: true }
+      )
+        .select('-password')
+        .lean();
+    } catch (error) {
+      if (error && error.code === 11000) {
+        return res.status(400).json({ message: 'Email already exists' });
+      }
+      throw error;
+    }
     if (!updated) return res.status(404).json({ message: 'User not found' });
 
     const [wallet, subscription, plans] = await Promise.all([

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 const PALETTE = [0xf59e0b, 0x16a34a, 0x6366f1, 0xec4899, 0x0ea5e9, 0xf97316, 0x14b8a6];
@@ -33,17 +33,31 @@ const buildGraph = (stats) => {
 const SkillGraph3D = ({ stats }) => {
   const mountRef = useRef(null);
   const statsRef = useRef(stats);
+  const [unsupported, setUnsupported] = useState(false);
   statsRef.current = stats;
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return undefined;
 
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) {
+      setUnsupported(true);
+      return undefined;
+    }
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
     camera.position.set(0, 0.6, 9.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setUnsupported(true);
+      return undefined;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(mount.clientWidth || 640, mount.clientHeight || 320);
     mount.appendChild(renderer.domElement);
@@ -170,6 +184,15 @@ const SkillGraph3D = ({ stats }) => {
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
     };
   }, []);
+
+  if (unsupported) {
+    return (
+      <div className="flex h-72 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center sm:h-80">
+        <p className="text-sm font-semibold">3D graph is not available in this browser</p>
+        <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">This browser cannot draw WebGL. All platform numbers are shown in the cards above.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
