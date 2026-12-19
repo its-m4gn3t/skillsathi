@@ -36,6 +36,8 @@ const TYPE_META = {
 
 const formatPoints = (points) => `${points > 0 ? '+' : ''}${Number(points || 0).toLocaleString('en-IN')} pts`;
 
+const formatDescription = (value) => String(value || '').replace(/₹\s*/g, 'NRS ');
+
 const formatChatTime = (value) => (value
   ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   : '');
@@ -273,7 +275,7 @@ const Wallet = () => {
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{tx.description || meta.label}</p>
+                    <p className="truncate text-sm font-semibold">{formatDescription(tx.description) || meta.label}</p>
                     <p className="text-xs text-muted-foreground">
                       {meta.label} · {new Date(tx.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </p>
