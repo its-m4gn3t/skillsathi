@@ -1,27 +1,28 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Coins, Plus, PhoneCall, ArrowDownLeft, ArrowUpRight, RefreshCw, Sparkles,
-  ReceiptText, Loader2,
+  ReceiptText, Loader2, MessageSquare, Send, MessageCircle,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
-import {
-  getBillingMe, getWallet, getWalletTransactions, createPointsOrder, verifyPayment,
-} from '@/services/billing';
-import { openRazorpayCheckout } from '@/components/Payments/PaymentForm';
+import { getBillingMe, getWallet, getWalletTransactions } from '@/services/billing';
+import { getSupportChat, sendSupportMessage } from '@/services/support';
 import PageHeader from '@/components/ui/PageHeader';
 import EmptyState from '@/components/ui/EmptyState';
 import StatCard from '@/components/ui/StatCard';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
 import { Badge } from '@/components/ui/Badge';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-const QUICK_AMOUNTS = [100, 250, 500, 1000];
+const QUICK_MESSAGES = [
+  'Hi admin, I want to add points.',
+  'Please load 100 points.',
+  'Please load 500 points.',
+];
 
 const TYPE_META = {
   topup: { label: 'Top-up', icon: ArrowDownLeft, tone: 'text-success' },
@@ -35,9 +36,12 @@ const TYPE_META = {
 
 const formatPoints = (points) => `${points > 0 ? '+' : ''}${Number(points || 0).toLocaleString('en-IN')} pts`;
 
+const formatChatTime = (value) => (value
+  ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  : '');
+
 const Wallet = () => {
   const user = useAuthStore((state) => state.user);
-  const refreshUser = useAuthStore((state) => state.refreshUser);
   const [billing, setBilling] = useState(null);
   const [balance, setBalance] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -46,16 +50,18 @@ const Wallet = () => {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
-  const [topupOpen, setTopupOpen] = useState(false);
-  const [amount, setAmount] = useState(100);
-  const [customAmount, setCustomAmount] = useState('');
-  const [paying, setPaying] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatAdmin, setChatAdmin] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatText, setChatText] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const messagesRef = useRef(null);
 
   const pricing = billing?.pricing || {
     pointsPerRupee: 1, callPointsPerMinute: 10, minTopupInr: 100,
   };
   const pointsPerRupee = Number(pricing.pointsPerRupee) || 1;
-  const minTopup = Number(pricing.minTopupInr) || 100;
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -82,6 +88,53 @@ const Wallet = () => {
     loadAll();
   }, [loadAll]);
 
+  const loadChat = useCallback(async (silent = false) => {
+    if (!silent) setChatLoading(true);
+    try {
+      const res = await getSupportChat();
+      setChatAdmin(res?.admin || null);
+      setChatMessages(Array.isArray(res?.messages) ? res.messages : []);
+    } catch (err) {
+      if (!silent) toast.error(err?.response?.data?.message || 'Could not load the admin chat.');
+    } finally {
+      if (!silent) setChatLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!chatOpen) return undefined;
+    loadChat();
+    const timer = setInterval(() => loadChat(true), 5000);
+    return () => clearInterval(timer);
+  }, [chatOpen, loadChat]);
+
+  useEffect(() => {
+    if (chatOpen && messagesRef.current) {
+      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+    }
+  }, [chatMessages, chatOpen, chatLoading]);
+
+  const sendChat = async (textOverride) => {
+    const content = String(textOverride ?? chatText).trim();
+    if (!content) {
+      toast.error('Type a message for the admin.');
+      return;
+    }
+    setChatSending(true);
+    try {
+      const res = await sendSupportMessage(content);
+      const message = res?.message;
+      if (message) {
+        setChatMessages((prev) => (prev.some((item) => item._id === message._id) ? prev : [...prev, message]));
+      }
+      setChatText('');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not send the message.');
+    } finally {
+      setChatSending(false);
+    }
+  };
+
   const loadMore = async () => {
     setLoadingMore(true);
     try {
@@ -96,49 +149,7 @@ const Wallet = () => {
     }
   };
 
-  const selectedAmount = customAmount ? Number(customAmount) : amount;
-  const calculatedPoints = useMemo(() => {
-    const value = Number(selectedAmount);
-    if (!Number.isFinite(value) || value <= 0) return 0;
-    return Math.round(value * pointsPerRupee);
-  }, [selectedAmount, pointsPerRupee]);
-
-  const startTopup = async () => {
-    const value = Number(selectedAmount);
-    if (!Number.isInteger(value) || value < minTopup) {
-      toast.error(`Minimum top-up is ₹${minTopup}.`);
-      return;
-    }
-    setPaying(true);
-    try {
-      const orderRes = await createPointsOrder(value);
-      const order = orderRes?.order;
-      await openRazorpayCheckout(order, {
-        name: user?.name,
-        email: user?.email,
-        onSuccess: async ({ orderId, paymentId, signature }) => {
-          try {
-            await verifyPayment({ orderId, paymentId, signature, purpose: 'points' });
-            toast.success(`${calculatedPoints} points added to your wallet.`);
-            setTopupOpen(false);
-            setCustomAmount('');
-            await Promise.all([loadAll(), refreshUser()]);
-          } catch (err) {
-            toast.error(err?.response?.data?.message || 'Payment verification failed.');
-          } finally {
-            setPaying(false);
-          }
-        },
-        onDismiss: () => {
-          setPaying(false);
-          toast('Top-up cancelled.');
-        },
-      });
-    } catch (err) {
-      setPaying(false);
-      toast.error(err?.response?.data?.message || 'Could not start the top-up.');
-    }
-  };
+  const openChat = () => setChatOpen(true);
 
   const shownBalance = balance ?? Number(user?.wallet?.balancePoints ?? 0);
 
@@ -160,7 +171,7 @@ const Wallet = () => {
       <PageHeader
         eyebrow="Wallet"
         title="Points wallet"
-        subtitle={`₹100 = ${100 * pointsPerRupee} points. Calls cost ${pricing.callPointsPerMinute} points per minute.`}
+        subtitle={`NRS 100 = ${100 * pointsPerRupee} points. Top-ups are loaded by an admin from the chat.`}
         actions={(
           <Button variant="outline" size="sm" onClick={loadAll}>
             <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh
@@ -184,11 +195,11 @@ const Wallet = () => {
           <span className="pb-1 text-sm font-semibold text-muted-foreground">points</span>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Worth about ₹{Math.round(Number(shownBalance) / pointsPerRupee).toLocaleString('en-IN')} in top-ups
+          Worth about NRS {Math.round(Number(shownBalance) / pointsPerRupee).toLocaleString('en-IN')} in top-ups
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => setTopupOpen(true)}>
-            <Plus className="h-4 w-4" /> Add points
+          <Button onClick={openChat}>
+            <MessageCircle className="h-4 w-4" /> Contact admin to add points
           </Button>
           <Link to="/pricing">
             <Button variant="outline">View plans</Button>
@@ -219,6 +230,23 @@ const Wallet = () => {
         />
       </section>
 
+      <Card className="flex flex-col gap-3 border-primary/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <MessageSquare className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">Need more points?</p>
+            <p className="text-sm text-muted-foreground">
+              Chat with the admin. The admin loads points to your wallet after payment.
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={openChat}>
+          <MessageCircle className="h-4 w-4" /> Open chat
+        </Button>
+      </Card>
+
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold tracking-tight">Transactions</h2>
@@ -229,8 +257,8 @@ const Wallet = () => {
             <EmptyState
               icon={Coins}
               title="No transactions yet"
-              description="Add points to start booking calls and premium sessions."
-              action={<Button size="sm" onClick={() => setTopupOpen(true)}><Plus className="h-4 w-4" /> Add points</Button>}
+              description="Contact the admin to load points for bookings and premium sessions."
+              action={<Button size="sm" onClick={openChat}><MessageCircle className="h-4 w-4" /> Contact admin</Button>}
             />
           </Card>
         ) : (
@@ -276,7 +304,8 @@ const Wallet = () => {
       <Card className="p-4 sm:p-5">
         <h2 className="font-display text-lg font-semibold">How points work</h2>
         <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-          <li>· Top up ₹{minTopup} or more and get {pointsPerRupee} point per rupee.</li>
+          <li>· To add points, send a message to the admin in the wallet chat and pay NRS at {pointsPerRupee} point per rupee.</li>
+          <li>· The admin loads the points to your wallet after payment.</li>
           <li>· Voice and video calls cost {pricing.callPointsPerMinute} points per minute.</li>
           <li>· Gurus earn a share of call points as credits in their wallet.</li>
           <li>· Paid sessions show the platform fee before you confirm.</li>
@@ -284,55 +313,86 @@ const Wallet = () => {
       </Card>
 
       <BottomSheet
-        open={topupOpen}
-        onOpenChange={(open) => { if (!paying) setTopupOpen(open); }}
-        title="Add points"
-        description={`Minimum top-up is ₹${minTopup}.`}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        title="Add points via admin"
+        description="Send a message to the admin. The admin will reply and load points to your wallet."
         footer={(
-          <Button className="w-full" onClick={startTopup} disabled={paying}>
-            {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Pay ₹{Number(selectedAmount) || 0} for {calculatedPoints} pts
-          </Button>
+          <div className="flex w-full items-center gap-2">
+            <Input
+              aria-label="Message to admin"
+              value={chatText}
+              onChange={(event) => setChatText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  if (!chatSending) sendChat();
+                }
+              }}
+              placeholder="Type your message..."
+              maxLength={2000}
+            />
+            <Button onClick={() => sendChat()} disabled={chatSending || !chatText.trim()}>
+              {chatSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <span className="sr-only sm:not-sr-only">Send</span>
+            </Button>
+          </div>
         )}
       >
-        <div className="space-y-4 px-5 pb-2 sm:px-6">
-          <div className="grid grid-cols-4 gap-2">
-            {QUICK_AMOUNTS.map((value) => (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {QUICK_MESSAGES.map((quick) => (
               <button
-                key={value}
+                key={quick}
                 type="button"
-                onClick={() => { setAmount(value); setCustomAmount(''); }}
-                className={`min-h-[48px] rounded-xl border px-2 py-2 text-sm font-semibold transition ${
-                  !customAmount && amount === value
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-foreground hover:border-primary/40'
-                }`}
+                disabled={chatSending}
+                onClick={() => sendChat(quick)}
+                className="min-h-[40px] rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:border-primary/40 disabled:opacity-60"
               >
-                ₹{value}
+                {quick}
               </button>
             ))}
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="custom-amount">Custom amount (₹)</Label>
-            <Input
-              id="custom-amount"
-              type="number"
-              min={minTopup}
-              inputMode="numeric"
-              value={customAmount}
-              onChange={(event) => setCustomAmount(event.target.value)}
-              placeholder={`At least ${minTopup}`}
-            />
+
+          <div ref={messagesRef} className="h-72 space-y-2 overflow-y-auto rounded-2xl border border-border bg-accent/30 p-3">
+            {chatLoading && chatMessages.length === 0 ? (
+              <div className="space-y-2">
+                <Skeleton className="h-12 w-2/3 rounded-2xl" />
+                <Skeleton className="ml-auto h-12 w-2/3 rounded-2xl" />
+              </div>
+            ) : chatMessages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <MessageSquare className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
+                <p className="text-sm font-semibold">Start a chat with the admin</p>
+                <p className="max-w-xs text-xs text-muted-foreground">
+                  Ask the admin to load points. Your messages and replies will show here.
+                </p>
+              </div>
+            ) : (
+              chatMessages.map((message) => {
+                const isMine = String(message.sender) === String(user?._id);
+                return (
+                  <div key={message._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-paper ${
+                        isMine
+                          ? 'rounded-br-sm bg-primary text-primary-foreground'
+                          : 'rounded-bl-sm border border-border bg-card text-foreground'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                      <p className={`mt-1 text-[10px] ${isMine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                        {isMine ? 'You' : (chatAdmin?.name || 'Admin')} · {formatChatTime(message.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
-          <div className="rounded-2xl border border-border bg-accent/60 p-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">You get</span>
-              <span className="font-semibold">{calculatedPoints.toLocaleString('en-IN')} points</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Payments are secure. In local dev the checkout confirms automatically.
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Messages refresh every few seconds. Your wallet balance updates after the admin loads points.
+          </p>
         </div>
       </BottomSheet>
     </div>

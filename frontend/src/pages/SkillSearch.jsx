@@ -193,7 +193,7 @@ const SkillSearch = () => {
     { key: 'online', label: 'Online', active: filters.mode === 'Online', onClick: () => setFilters((f) => ({ ...f, mode: f.mode === 'Online' ? '' : 'Online' })) },
     { key: 'nearby', label: 'Nearby', icon: MapPin, active: nearby, onClick: () => (nearby ? updateParams({ lat: '', lng: '' }) : handleUseMyLocation()) },
     { key: 'top', label: 'Top rated', active: filters.minRating === '4', onClick: () => setFilters((f) => ({ ...f, minRating: f.minRating === '4' ? '' : '4' })) },
-    { key: 'under', label: 'Under ₹500', active: filters.maxPrice === '500', onClick: () => setFilters((f) => ({ ...f, maxPrice: f.maxPrice === '500' ? '' : '500' })) },
+    { key: 'under', label: 'Under NRS 500', active: filters.maxPrice === '500', onClick: () => setFilters((f) => ({ ...f, maxPrice: f.maxPrice === '500' ? '' : '500' })) },
   ];
 
   const activeFilters = useMemo(() => {
@@ -203,8 +203,8 @@ const SkillSearch = () => {
     if (nearby) list.push({ key: 'nearby', label: 'Near you', onRemove: () => updateParams({ lat: '', lng: '' }) });
     if (filters.mode) list.push({ key: 'mode', label: filters.mode, onRemove: () => setFilters((f) => ({ ...f, mode: '' })) });
     if (filters.minPrice !== '' || filters.maxPrice !== '') {
-      const low = filters.minPrice !== '' ? `₹${filters.minPrice}` : '₹0';
-      const high = filters.maxPrice !== '' ? `₹${filters.maxPrice}` : 'Any';
+      const low = filters.minPrice !== '' ? `NRS ${filters.minPrice}` : 'NRS 0';
+      const high = filters.maxPrice !== '' ? `NRS ${filters.maxPrice}` : 'Any';
       list.push({ key: 'price', label: `${low} – ${high}/hr`, onRemove: () => setFilters((f) => ({ ...f, minPrice: '', maxPrice: '' })) });
     }
     if (filters.minRating) list.push({ key: 'rating', label: `${filters.minRating}+ stars`, onRemove: () => setFilters((f) => ({ ...f, minRating: '' })) });
@@ -255,7 +255,7 @@ const SkillSearch = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="font-display text-lg font-semibold">{skill.title}</h3>
-                      <p className="text-xs text-muted-foreground">₹{skill.hourlyRate}/hr · {skill.mode}</p>
+                      <p className="text-xs text-muted-foreground">NRS {skill.hourlyRate}/hr · {skill.mode}</p>
                     </div>
                     <Badge variant={skill.status === 'flagged' ? 'destructive' : 'secondary'}>
                       {skill.status === 'flagged' ? 'Flagged' : skill.featured ? 'Featured' : 'Active'}
@@ -540,7 +540,7 @@ const SkillSearch = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="minPrice">Min price (₹/hr)</Label>
+              <Label htmlFor="minPrice">Min price (NRS/hr)</Label>
               <Input
                 id="minPrice"
                 type="number"
@@ -551,7 +551,7 @@ const SkillSearch = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="maxPrice">Max price (₹/hr)</Label>
+              <Label htmlFor="maxPrice">Max price (NRS/hr)</Label>
               <Input
                 id="maxPrice"
                 type="number"

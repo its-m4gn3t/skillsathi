@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 
 const initials = (name = '') => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U';
-const formatInr = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+const formatInr = (value) => `NRS ${Number(value || 0).toLocaleString('en-IN')}`;
 const formatWhen = (value) => new Date(value).toLocaleString('en-IN', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });

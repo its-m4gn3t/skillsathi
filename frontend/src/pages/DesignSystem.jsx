@@ -264,7 +264,7 @@ const DesignSystem = () => {
           <StatCard
             label="Points balance"
             value="248"
-            hint="₹248 equivalent"
+            hint="NRS 248 equivalent"
             icon={Wallet}
           />
         </div>
@@ -299,7 +299,7 @@ const DesignSystem = () => {
           <div className="card-paper rounded-3xl p-6">
             <p className="text-sm font-semibold text-foreground">How points work</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              ₹100 = 100 points. Live calls cost 10 points/minute.
+              NRS 100 = 100 points. Live calls cost 10 points/minute.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button size="sm" variant="outline">

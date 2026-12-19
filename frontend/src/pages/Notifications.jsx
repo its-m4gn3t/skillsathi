@@ -58,7 +58,7 @@ const Notifications = () => {
           type: 'sessions',
           icon: Wallet,
           title: overdue ? `Session time passed for ${skillTitle}` : `Complete payment for ${skillTitle}`,
-          description: `with ${otherName} · ₹${Number(booking.totalAmount || 0).toFixed(0)}`,
+          description: `with ${otherName} · NRS ${Number(booking.totalAmount || 0).toFixed(0)}`,
           createdAt: booking.createdAt,
           to: '/dashboard',
           cta: 'Go to sessions',

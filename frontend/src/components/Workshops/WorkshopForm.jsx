@@ -111,7 +111,7 @@ const WorkshopForm = ({ workshop, onSuccess, onCancel }) => {
           <Input id="ws-seats" type="number" min="1" value={form.seatLimit} onChange={(event) => update('seatLimit', event.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ws-price">Price (₹)</Label>
+          <Label htmlFor="ws-price">Price (NRS)</Label>
           <Input id="ws-price" type="number" min="0" value={form.price} onChange={(event) => update('price', event.target.value)} />
         </div>
       </div>

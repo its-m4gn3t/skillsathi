@@ -88,7 +88,7 @@ const EditWorkshopModal = ({ isOpen, onClose, workshop, onWorkshopUpdate }) => {
             <Input id="seatLimit" name="seatLimit" type="number" value={formData.seatLimit} onChange={handleChange} className="col-span-3" required />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="price" className="text-right">Price (₹)</Label>
+            <Label htmlFor="price" className="text-right">Price (NRS)</Label>
             <Input id="price" name="price" type="number" value={formData.price} onChange={handleChange} className="col-span-3" required />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
