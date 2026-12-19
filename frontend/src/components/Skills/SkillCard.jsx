@@ -15,7 +15,7 @@ const SkillCard = ({ skill }) => {
 
   return (
     <Card className="group flex h-full flex-col overflow-hidden rounded-3xl border-border bg-card shadow-paper transition-shadow hover:shadow-lift">
-      <Link to={`/booking/${skill._id}`} className="relative block h-40 w-full overflow-hidden bg-accent">
+      <Link to={`/booking/${skill._id}`} className="relative block h-44 w-full overflow-hidden bg-accent">
         {image ? (
           <img
             src={image}
@@ -24,14 +24,19 @@ const SkillCard = ({ skill }) => {
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 via-accent to-secondary">
-            <GraduationCap className="h-12 w-12 text-primary/70" aria-hidden="true" />
+          <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/20 via-accent to-secondary">
+            <span aria-hidden="true" className="absolute h-28 w-28 rounded-full border border-primary/15" />
+            <span aria-hidden="true" className="absolute h-20 w-20 rounded-full border border-primary/20 bg-card/40 backdrop-blur-sm" />
+            <GraduationCap className="relative h-10 w-10 text-primary/80" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur">
+        {image ? (
+          <span className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent" aria-hidden="true" />
+        ) : null}
+        <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur ${skill.featured ? 'bg-primary text-primary-foreground' : 'bg-card/90 text-foreground'}`}>
           {skill.featured ? 'Featured' : skill.language || 'Skill'}
         </span>
-        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-foreground/80 px-2.5 py-1 text-[11px] font-semibold text-background">
+        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-foreground/75 px-2.5 py-1 text-[11px] font-semibold text-background">
           {skill.mode === 'Online' ? <Video className="h-3 w-3" /> : <MapPin className="h-3 w-3" />}
           {skill.mode}
         </span>
@@ -51,7 +56,7 @@ const SkillCard = ({ skill }) => {
           </Link>
           <div className="min-w-0 flex-1">
             <Link to={`/booking/${skill._id}`} className="block">
-              <h3 className="line-clamp-1 font-display text-lg font-semibold leading-tight tracking-tight">
+              <h3 className="line-clamp-1 font-display text-lg font-semibold leading-tight tracking-tight transition-colors group-hover:text-primary">
                 {skill.title}
               </h3>
             </Link>
@@ -103,7 +108,7 @@ const SkillCard = ({ skill }) => {
               onClick={() => navigate(`/gurus/${skill.guru._id}`)}
               aria-label={`View ${skill.guru.name} profile`}
             >
-              Guru
+              View Guru
             </Button>
           )}
         </div>
