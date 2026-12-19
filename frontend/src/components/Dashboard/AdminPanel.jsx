@@ -49,6 +49,7 @@ const SKILL_STATUS_OPTIONS = ['all', 'active', 'flagged'];
 const BOOKING_STATUS_OPTIONS = ['all', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
 const formatInr = (value) => `NRS ${Number(value || 0).toLocaleString('en-IN')}`;
+const formatNrsText = (value) => String(value || '').replace(/₹\s*/g, 'NRS ');
 const formatDate = (value) => (value
   ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
   : '—');
@@ -1307,7 +1308,7 @@ const AdminPanel = () => {
               ) : (
                 <Card key={item._id} className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{item.user?.name || 'User'} · {item.description || item.type}</p>
+                    <p className="truncate text-sm font-semibold">{item.user?.name || 'User'} · {formatNrsText(item.description) || item.type}</p>
                     <p className="truncate text-xs text-muted-foreground">{item.type} · {formatDate(item.createdAt)}</p>
                   </div>
                   <div className="shrink-0 text-right">
@@ -1771,7 +1772,7 @@ const AdminPanel = () => {
                     {recordData.record.transactions.map((tx) => (
                       <li key={tx._id} className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
                         <span className="min-w-0">
-                          <span className="block truncate font-medium">{tx.description || tx.type}</span>
+                          <span className="block truncate font-medium">{formatNrsText(tx.description) || tx.type}</span>
                           <span className="block text-muted-foreground">{tx.type} · {formatDate(tx.createdAt)}</span>
                         </span>
                         <span className={`shrink-0 font-semibold ${Number(tx.points) >= 0 ? 'text-success' : 'text-destructive'}`}>
