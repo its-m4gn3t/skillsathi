@@ -8,7 +8,10 @@ const router = express.Router();
 router.get('/stats', protect, requirePermission('admin:stats.read'), adminController.getStats);
 
 router.get('/users', protect, requirePermission('admin:users.read'), adminController.getUsers);
+router.post('/users', protect, requirePermission('admin:users.create'), adminController.createUser);
+router.get('/users/:id', protect, requirePermission('admin:users.read'), adminController.getUserDetails);
 router.patch('/users/:id', protect, requirePermission('admin:users.update'), adminController.updateUser);
+router.delete('/users/:id', protect, requirePermission('admin:users.delete'), adminController.deleteUser);
 
 router.get('/skills', protect, requirePermission('admin:skills.read'), adminController.getSkills);
 router.patch('/skills/:id', protect, requirePermission('admin:skills.update'), adminController.updateSkill);
