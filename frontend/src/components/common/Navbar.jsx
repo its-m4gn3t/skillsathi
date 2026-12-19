@@ -31,6 +31,9 @@ import { cn } from '@/lib/utils';
 const PUBLIC_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/skills', label: 'Explore' },
+  { to: '/explore/free', label: 'Free classes' },
+  { to: '/qa', label: 'Q&A' },
+  { to: '/showcase', label: 'Showcase' },
   { to: '/pricing', label: 'Pricing' },
 ];
 
@@ -64,6 +67,8 @@ const Navbar = ({ variant = 'public' }) => {
   let appLinks = [
     { to: '/home', label: 'Home', end: true },
     { to: '/skills', label: 'Explore' },
+    { to: '/ai-tutor', label: 'AI Tutor' },
+    { to: '/community', label: 'Community' },
     { to: '/dashboard', label: 'Sessions' },
     { to: '/chat', label: 'Chat' },
   ];
@@ -73,12 +78,14 @@ const Navbar = ({ variant = 'public' }) => {
       { to: '/admin', label: 'Overview' },
       { to: '/home', label: 'Home', end: true },
       { to: '/skills', label: 'Explore' },
+      { to: '/community', label: 'Community' },
       { to: '/chat', label: 'Chat' },
     ];
   } else if (role === 'Guru') {
     appLinks = [
       { to: '/home', label: 'Home', end: true },
       { to: '/skills', label: 'Explore' },
+      { to: '/community', label: 'Community' },
       { to: '/dashboard', label: 'Studio' },
       { to: '/chat', label: 'Chat' },
       { to: '/my-workshops', label: 'Workshops' },

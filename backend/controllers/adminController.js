@@ -95,19 +95,21 @@ const formatAdminUser = (user, wallet, subscription, planMap) => {
   };
 };
 
-const buildRevenueSeries = async () => {
+const buildMonthWindows = (count = 6) => {
   const now = new Date();
-  const months = [];
-  for (let i = 5; i >= 0; i -= 1) {
+  return Array.from({ length: count }, (_, index) => {
+    const i = count - 1 - index;
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
     const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
-    months.push({
+    return {
       key: `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, '0')}`,
       start,
       end,
-    });
-  }
+    };
+  });
+};
 
+const buildRevenueSeries = async (months = buildMonthWindows()) => {
   const rangeStart = months[0].start;
   const rangeEnd = months[months.length - 1].end;
 
@@ -140,6 +142,38 @@ const buildRevenueSeries = async () => {
     revenueInr: revenueMap.get(month.key) || 0,
     bookings: bookingMap.get(month.key) || 0,
   }));
+};
+
+const buildUserGrowthSeries = async (months = buildMonthWindows()) => {
+  const rangeStart = months[0].start;
+  const rangeEnd = months[months.length - 1].end;
+
+  const rows = await User.aggregate([
+    { $match: { createdAt: { $gte: rangeStart, $lt: rangeEnd } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+        newUsers: { $sum: 1 },
+        gurus: { $sum: { $cond: [{ $eq: ['$role', 'Guru'] }, 1, 0] } },
+        shishyas: { $sum: { $cond: [{ $eq: ['$role', 'Shishya'] }, 1, 0] } },
+      },
+    },
+  ]);
+
+  const byMonth = new Map(rows.map((row) => [row._id, row]));
+  let cumulative = await User.countDocuments({ createdAt: { $lt: rangeStart } });
+
+  return months.map((month) => {
+    const row = byMonth.get(month.key) || {};
+    cumulative += row.newUsers || 0;
+    return {
+      month: month.key,
+      gurus: row.gurus || 0,
+      shishyas: row.shishyas || 0,
+      newUsers: row.newUsers || 0,
+      totalUsers: cumulative,
+    };
+  });
 };
 
 const validatePlanPayload = (body = {}, { partial = false } = {}) => {
@@ -231,6 +265,7 @@ exports.getStats = async (req, res, next) => {
       recentUsersRaw,
       recentBookings,
       revenueSeries,
+      userGrowthSeries,
     ] = await Promise.all([
       User.countDocuments({}),
       User.countDocuments({ role: 'Guru' }),
@@ -260,6 +295,7 @@ exports.getStats = async (req, res, next) => {
         .limit(5)
         .lean(),
       buildRevenueSeries(),
+      buildUserGrowthSeries(),
     ]);
 
     const revenueInr = revenueAgg.length ? Math.round((revenueAgg[0].total || 0) * 100) / 100 : 0;
@@ -285,6 +321,7 @@ exports.getStats = async (req, res, next) => {
       })),
       recentBookings,
       revenueSeries,
+      userGrowthSeries,
     });
   } catch (error) {
     next(error);
@@ -817,6 +854,8 @@ exports.getSettings = async (req, res, next) => {
     return next(error);
   }
 };
+
+exports.buildUserGrowthSeries = buildUserGrowthSeries;
 
 exports.updateSettings = async (req, res, next) => {
   try {

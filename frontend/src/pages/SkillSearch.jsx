@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Compass, MapPin, Plus, Search, SlidersHorizontal, X, Loader2,
+  ArrowRight, Compass, GraduationCap, Loader2, MapPin, Plus, Search,
+  SlidersHorizontal, Sparkles, X,
 } from 'lucide-react';
 import { searchSkills, getNearbySkills, getSuggestions } from '@/services/skills';
 import useAuthStore from '@/store/authStore';
@@ -16,7 +17,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import FilterChip from '@/components/ui/FilterChip';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import BottomSheet from '@/components/ui/BottomSheet';
-import PageHeader from '@/components/ui/PageHeader';
 import EmptyState from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Card } from '@/components/ui/Card';
@@ -32,6 +32,21 @@ const SORT_OPTIONS = [
 ];
 
 const PAGE_SIZE = 12;
+
+const EMPTY_FILTERS = {
+  mode: '',
+  minPrice: '',
+  maxPrice: '',
+  minRating: '',
+  radiusKm: '',
+  sort: 'relevance',
+};
+
+const EXPLORE_LINKS = [
+  { to: '/explore/free', label: 'Free classes', icon: GraduationCap },
+  { to: '/qa', label: 'Tech Q&A', icon: Sparkles },
+  { to: '/showcase', label: 'Project showcase', icon: ArrowRight },
+];
 
 const SkillSearch = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,14 +68,7 @@ const SkillSearch = () => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [skillFormOpen, setSkillFormOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState(null);
-  const [filters, setFilters] = useState({
-    mode: '',
-    minPrice: '',
-    maxPrice: '',
-    minRating: '',
-    radiusKm: '',
-    sort: 'relevance',
-  });
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const { mySkills, fetchMySkills, deleteSkill } = useSkillStore();
 
   const tag = searchParams.get('tag') || '';
@@ -175,51 +183,71 @@ const SkillSearch = () => {
   };
 
   const clearFilters = () => {
-    setFilters({ mode: '', minPrice: '', maxPrice: '', minRating: '', radiusKm: '', sort: 'relevance' });
-    updateParams({ tag: '', lat: '', lng: '' });
+    setFilters({ ...EMPTY_FILTERS });
+    setSearchTerm('');
+    updateParams({ tag: '', lat: '', lng: '', q: '' });
   };
 
   const chips = [
-    { key: 'all', label: 'All', active: !q && !tag && !nearby && filters.mode === '' && filters.maxPrice === '' && filters.minRating === '', onClick: clearFilters },
+    { key: 'all', label: 'All', active: !q && !tag && !nearby && filters.mode === '' && filters.maxPrice === '' && filters.minPrice === '' && filters.minRating === '', onClick: clearFilters },
     { key: 'online', label: 'Online', active: filters.mode === 'Online', onClick: () => setFilters((f) => ({ ...f, mode: f.mode === 'Online' ? '' : 'Online' })) },
     { key: 'nearby', label: 'Nearby', icon: MapPin, active: nearby, onClick: () => (nearby ? updateParams({ lat: '', lng: '' }) : handleUseMyLocation()) },
     { key: 'top', label: 'Top rated', active: filters.minRating === '4', onClick: () => setFilters((f) => ({ ...f, minRating: f.minRating === '4' ? '' : '4' })) },
     { key: 'under', label: 'Under ₹500', active: filters.maxPrice === '500', onClick: () => setFilters((f) => ({ ...f, maxPrice: f.maxPrice === '500' ? '' : '500' })) },
   ];
 
+  const activeFilters = useMemo(() => {
+    const list = [];
+    if (q) list.push({ key: 'q', label: `"${q}"`, onRemove: () => { setSearchTerm(''); updateParams({ q: '' }); } });
+    if (tag) list.push({ key: 'tag', label: `#${tag}`, onRemove: () => updateParams({ tag: '' }) });
+    if (nearby) list.push({ key: 'nearby', label: 'Near you', onRemove: () => updateParams({ lat: '', lng: '' }) });
+    if (filters.mode) list.push({ key: 'mode', label: filters.mode, onRemove: () => setFilters((f) => ({ ...f, mode: '' })) });
+    if (filters.minPrice !== '' || filters.maxPrice !== '') {
+      const low = filters.minPrice !== '' ? `₹${filters.minPrice}` : '₹0';
+      const high = filters.maxPrice !== '' ? `₹${filters.maxPrice}` : 'Any';
+      list.push({ key: 'price', label: `${low} – ${high}/hr`, onRemove: () => setFilters((f) => ({ ...f, minPrice: '', maxPrice: '' })) });
+    }
+    if (filters.minRating) list.push({ key: 'rating', label: `${filters.minRating}+ stars`, onRemove: () => setFilters((f) => ({ ...f, minRating: '' })) });
+    if (filters.radiusKm && nearby) list.push({ key: 'radius', label: `Within ${filters.radiusKm} km`, onRemove: () => setFilters((f) => ({ ...f, radiusKm: '' })) });
+    return list;
+  }, [q, tag, nearby, filters, updateParams]);
+
   const handleDeleteSkill = async (skill) => {
     if (!window.confirm(`Delete "${skill.title}"?`)) return;
     await deleteSkill(skill._id);
   };
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Explore"
-        title={mineMode ? 'My skills' : 'Find a skill'}
-        subtitle={mineMode ? 'Manage the skills you teach.' : 'Learn from local Gurus, online or right around the corner.'}
-        actions={isGuru && (
-          <Button
-            onClick={() => {
-              setEditingSkill(null);
-              setSkillFormOpen(true);
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add skill
-          </Button>
-        )}
-      />
+  const openSkillForm = (skill = null) => {
+    setEditingSkill(skill);
+    setSkillFormOpen(true);
+  };
 
+  const popularTags = Array.isArray(facets.tags) ? facets.tags.slice(0, 8) : [];
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       {mineMode ? (
-        <div className="space-y-4">
+        <>
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Studio</p>
+              <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">My skills</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Manage the skills you teach.</p>
+            </div>
+            <Button onClick={() => openSkillForm()}>
+              <Plus className="mr-2 h-4 w-4" /> Add skill
+            </Button>
+          </header>
+
           {mySkills.length === 0 ? (
-            <EmptyState
-              icon={Compass}
-              title="No skills yet"
-              description="Add your first skill so Shishyas can find and book you."
-              action={<Button onClick={() => setSkillFormOpen(true)}>Add skill</Button>}
-            />
+            <Card className="p-0">
+              <EmptyState
+                icon={Compass}
+                title="No skills yet"
+                description="Add your first skill so Shishyas can find and book you."
+                action={<Button onClick={() => openSkillForm()}>Add skill</Button>}
+              />
+            </Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {mySkills.map((skill) => (
@@ -235,15 +263,7 @@ const SkillSearch = () => {
                   </div>
                   <p className="line-clamp-2 text-sm text-muted-foreground">{skill.description}</p>
                   <div className="mt-auto flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => {
-                        setEditingSkill(skill);
-                        setSkillFormOpen(true);
-                      }}
-                    >
+                    <Button size="sm" variant="outline" className="flex-1" onClick={() => openSkillForm(skill)}>
                       Edit
                     </Button>
                     <Button size="sm" variant="outline" asChild>
@@ -254,19 +274,58 @@ const SkillSearch = () => {
               ))}
             </div>
           )}
-        </div>
+        </>
       ) : (
         <>
-          <div className="sticky top-14 z-20 -mx-4 space-y-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+          <section className="relative overflow-hidden rounded-3xl border border-landing-line bg-gradient-to-br from-landing-surface via-landing-bg to-landing-accent-soft p-5 sm:p-7">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-landing-accent/15 blur-3xl"
+            />
+            <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Explore skills</p>
+                <h1 className="mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight text-landing-ink sm:text-4xl">
+                  Find a skill to learn
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-landing-muted sm:text-base">
+                  Learn from local Gurus, online or right around the corner. Search by topic, price or distance.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {EXPLORE_LINKS.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-landing-line bg-landing-surface px-3 py-1.5 text-xs font-semibold text-landing-ink transition hover:border-landing-accent/50"
+                      >
+                        <ItemIcon className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+              {isGuru ? (
+                <Button onClick={() => openSkillForm()} className="shrink-0 self-start lg:self-auto">
+                  <Plus className="mr-2 h-4 w-4" /> Add skill
+                </Button>
+              ) : null}
+            </div>
+          </section>
+
+          <div className="sticky top-16 z-20 -mx-4 border-b border-border/70 bg-background/95 px-4 py-2.5 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 submitSearch();
               }}
-              className="relative flex gap-2"
+              className="relative flex items-center gap-2 rounded-full border border-landing-line bg-card p-1.5 shadow-paper"
+              role="search"
             >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="ml-2.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="relative min-w-0 flex-1">
                 <Input
                   value={searchTerm}
                   onChange={(event) => {
@@ -276,10 +335,10 @@ const SkillSearch = () => {
                   onFocus={() => setShowSuggestions(true)}
                   onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
                   placeholder="Search yoga, guitar, React..."
-                  className="h-12 pl-9 pr-9"
+                  className="h-11 border-0 bg-transparent pl-0 pr-8 shadow-none focus-visible:ring-0"
                   aria-label="Search skills"
                 />
-                {searchTerm && (
+                {searchTerm ? (
                   <button
                     type="button"
                     aria-label="Clear search"
@@ -287,13 +346,13 @@ const SkillSearch = () => {
                       setSearchTerm('');
                       updateParams({ q: '' });
                     }}
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                    className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
                   >
                     <X className="h-4 w-4" />
                   </button>
-                )}
-                {showSuggestions && suggestions.length > 0 && (
-                  <ul className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-border bg-card shadow-lift">
+                ) : null}
+                {showSuggestions && suggestions.length > 0 ? (
+                  <ul className="absolute left-0 right-0 top-[calc(100%+0.85rem)] z-30 overflow-hidden rounded-2xl border border-border bg-card shadow-lift">
                     {suggestions.map((suggestion) => (
                       <li key={suggestion}>
                         <button
@@ -310,47 +369,99 @@ const SkillSearch = () => {
                       </li>
                     ))}
                   </ul>
-                )}
+                ) : null}
               </div>
-              <Button type="submit" className="h-12 px-4">Search</Button>
+              <Button type="submit" className="h-11 shrink-0 rounded-full px-5">Search</Button>
             </form>
+          </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {chips.map((chip) => (
                 <FilterChip key={chip.key} active={chip.active} onClick={chip.onClick} icon={chip.icon}>
                   {chip.label}
                 </FilterChip>
               ))}
-              <FilterChip active={tag !== ''} onClick={() => updateParams({ tag: '' })}>
-                {tag ? `#${tag}` : 'Tag'}
-              </FilterChip>
-              <button
-                type="button"
-                onClick={() => setFilterOpen(true)}
-                className="ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              {tag ? (
+                <FilterChip active onClick={() => updateParams({ tag: '' })}>
+                  #{tag}
+                </FilterChip>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-landing-line bg-card px-4 text-xs font-semibold text-foreground shadow-paper transition hover:border-landing-accent/50"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </button>
+          </div>
+
+          {activeFilters.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Active</span>
+              {activeFilters.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.onRemove}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary/15"
+                  aria-label={`Remove filter ${item.label}`}
+                >
+                  {item.label}
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              ))}
+              <button type="button" onClick={clearFilters} className="text-xs font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                Clear all
               </button>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/70 px-4 py-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {loading ? 'Searching...' : (
+                <>
+                  <strong className="font-semibold text-foreground">{total}</strong> {total === 1 ? 'skill' : 'skills'} found
+                  {nearby ? (filters.radiusKm ? ` within ${filters.radiusKm} km` : ' near you') : ''}
+                </>
+              )}
+            </p>
+            <div className="flex items-center gap-2">
+              <span className="hidden text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:inline">Sort</span>
+              <div className="w-44">
+                <Select value={filters.sort} onValueChange={(value) => setFilters((f) => ({ ...f, sort: value }))}>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {SORT_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              {loading ? 'Searching...' : `${total} ${total === 1 ? 'skill' : 'skills'} found`}
-              {nearby && (filters.radiusKm ? ` within ${filters.radiusKm} km` : ' near you')}
-            </p>
-            <div className="w-44">
-              <Select value={filters.sort} onValueChange={(value) => setFilters((f) => ({ ...f, sort: value }))}>
-                <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {!loading && popularTags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Popular</span>
+              {popularTags.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => updateParams({ tag: tag.toLowerCase() === item.toLowerCase() ? '' : item })}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    tag.toLowerCase() === item.toLowerCase()
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                  }`}
+                >
+                  #{item}
+                </button>
+              ))}
             </div>
-          </div>
+          ) : null}
 
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -364,19 +475,23 @@ const SkillSearch = () => {
               ))}
             </div>
           ) : error ? (
-            <EmptyState
-              icon={Compass}
-              title="Something went wrong"
-              description={error}
-              action={<Button onClick={() => load(1)}>Try again</Button>}
-            />
+            <Card className="p-0">
+              <EmptyState
+                icon={Compass}
+                title="Something went wrong"
+                description={error}
+                action={<Button onClick={() => load(1)}>Try again</Button>}
+              />
+            </Card>
           ) : items.length === 0 ? (
-            <EmptyState
-              icon={Compass}
-              title="No skills found"
-              description="Try a different search or clear your filters."
-              action={<Button variant="outline" onClick={clearFilters}>Reset filters</Button>}
-            />
+            <Card className="p-0">
+              <EmptyState
+                icon={Compass}
+                title="No skills found"
+                description="Try a different search or clear your filters."
+                action={<Button variant="outline" onClick={clearFilters}>Reset filters</Button>}
+              />
+            </Card>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -384,14 +499,14 @@ const SkillSearch = () => {
                   <SkillCard key={skill._id} skill={skill} />
                 ))}
               </div>
-              {page < totalPages && (
+              {page < totalPages ? (
                 <div className="flex justify-center pt-2">
                   <Button variant="outline" onClick={() => load(page + 1)} disabled={loadingMore}>
-                    {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {loadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Load more
                   </Button>
                 </div>
-              )}
+              ) : null}
             </>
           )}
         </>
@@ -461,7 +576,7 @@ const SkillSearch = () => {
               className="w-full"
             />
           </div>
-          {nearby && (
+          {nearby ? (
             <div className="space-y-1.5">
               <Label htmlFor="radius">Distance radius (km)</Label>
               <Input
@@ -473,12 +588,12 @@ const SkillSearch = () => {
                 placeholder="25"
               />
             </div>
-          )}
-          {facets.tags?.length > 0 && (
+          ) : null}
+          {facets.tags?.length > 0 ? (
             <div className="space-y-2">
               <Label>Popular tags</Label>
               <div className="flex flex-wrap gap-2">
-                {facets.tags.slice(0, 12).map((item) => (
+                {facets.tags.slice(0, 16).map((item) => (
                   <FilterChip
                     key={item}
                     active={tag.toLowerCase() === item.toLowerCase()}
@@ -489,7 +604,7 @@ const SkillSearch = () => {
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       </BottomSheet>
 

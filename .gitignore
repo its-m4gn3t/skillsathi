@@ -34,3 +34,6 @@ tmp/
 
 # Agent tool data
 .claude-flow/
+
+# Local credentials (never commit)
+creds.md

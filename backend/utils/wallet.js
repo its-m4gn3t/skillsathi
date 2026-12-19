@@ -9,7 +9,12 @@ const TRANSACTION_TYPES = [
   'admin_adjust',
   'refund',
   'plan_bonus',
+  'ai_charge',
+  'ai_refund',
+  'qa_reward',
 ];
+
+const BUCKETS = ['purchased_points', 'bonus_points', 'earnable_balance'];
 
 const createError = (statusCode, code, message) => {
   const error = new Error(message);
@@ -72,7 +77,10 @@ const applyWalletChange = async ({
   refType,
   refId,
   idempotencyKey,
+  bucket = 'purchased_points',
 }) => {
+  const resolvedBucket = BUCKETS.includes(bucket) ? bucket : 'purchased_points';
+  const balanceField = resolvedBucket === 'bonus_points' ? 'bonusPoints' : 'balancePoints';
   const wallet = await getOrCreateWallet(userId);
   const existing = await findByIdempotencyKey(userId, idempotencyKey);
   if (existing) {
@@ -82,12 +90,12 @@ const applyWalletChange = async ({
   let updatedWallet;
   if (points < 0) {
     const requiredPoints = Math.abs(points);
-    if (Number(wallet.balancePoints) < requiredPoints) {
+    if (Number(wallet[balanceField] || 0) < requiredPoints) {
       throw createError(402, 'INSUFFICIENT_POINTS', 'Insufficient points');
     }
     updatedWallet = await Wallet.findOneAndUpdate(
-      { _id: wallet._id, balancePoints: { $gte: requiredPoints } },
-      { $inc: { balancePoints: -requiredPoints } },
+      { _id: wallet._id, [balanceField]: { $gte: requiredPoints } },
+      { $inc: { [balanceField]: -requiredPoints } },
       { new: true }
     );
     if (!updatedWallet) {
@@ -96,7 +104,7 @@ const applyWalletChange = async ({
   } else {
     updatedWallet = await Wallet.findOneAndUpdate(
       { _id: wallet._id },
-      { $inc: { balancePoints: points } },
+      { $inc: { [balanceField]: points } },
       { new: true }
     );
     if (!updatedWallet) {
@@ -108,7 +116,8 @@ const applyWalletChange = async ({
     user: userId,
     type,
     points,
-    balanceAfter: updatedWallet.balancePoints,
+    bucket: resolvedBucket,
+    balanceAfter: updatedWallet[balanceField],
     description,
     refType,
     refId,
@@ -122,7 +131,7 @@ const applyWalletChange = async ({
     if (error && error.code === 11000 && idempotencyKey) {
       const rollbackWallet = await Wallet.findByIdAndUpdate(
         wallet._id,
-        { $inc: { balancePoints: -points } },
+        { $inc: { [balanceField]: -points } },
         { new: true }
       );
       const duplicate = await PointTransaction.findOne({ idempotencyKey });
@@ -146,6 +155,7 @@ const creditWallet = async ({
   refType,
   refId,
   idempotencyKey,
+  bucket,
 }) => {
   const value = normalizePoints(points, { allowNegative: false });
   return applyWalletChange({
@@ -156,6 +166,7 @@ const creditWallet = async ({
     refType,
     refId,
     idempotencyKey,
+    bucket,
   });
 };
 
@@ -167,6 +178,7 @@ const debitWallet = async ({
   refType,
   refId,
   idempotencyKey,
+  bucket,
 }) => {
   const value = normalizePoints(points, { allowNegative: false });
   return applyWalletChange({
@@ -177,6 +189,7 @@ const debitWallet = async ({
     refType,
     refId,
     idempotencyKey,
+    bucket,
   });
 };
 
