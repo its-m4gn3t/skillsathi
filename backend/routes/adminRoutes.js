@@ -1,6 +1,6 @@
 const express = require('express');
 const { protect } = require('../middlewares/auth');
-const { requirePermission } = require('../middlewares/role');
+const { requirePermission, requireAdmin } = require('../middlewares/role');
 const adminController = require('../controllers/adminController');
 const supportController = require('../controllers/supportController');
 
@@ -22,7 +22,7 @@ router.get('/bookings', protect, requirePermission('admin:bookings.read'), admin
 router.get('/transactions', protect, requirePermission('admin:payments.read'), adminController.getTransactions);
 router.get('/payments', protect, requirePermission('admin:payments.read'), adminController.getPayments);
 
-router.post('/wallets/:userId/adjust', protect, requirePermission('admin:payments.adjust'), adminController.adjustUserWallet);
+router.post('/wallets/:userId/adjust', protect, requireAdmin, requirePermission('admin:payments.adjust'), adminController.adjustUserWallet);
 
 router.get('/support/threads', protect, requirePermission('admin:users.read'), supportController.listThreads);
 router.get('/support/threads/:userId', protect, requirePermission('admin:users.read'), supportController.getThread);
@@ -36,6 +36,6 @@ router.put('/plans/:id', protect, requirePermission('admin:plans.update'), admin
 router.get('/audit-logs', protect, requirePermission('admin:audit.read'), adminController.getAuditLogs);
 
 router.get('/settings', protect, requirePermission('admin:stats.read'), adminController.getSettings);
-router.put('/settings', protect, requirePermission('admin:plans.update'), adminController.updateSettings);
+router.put('/settings', protect, requireAdmin, requirePermission('admin:plans.update'), adminController.updateSettings);
 
 module.exports = router;
