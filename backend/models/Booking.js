@@ -34,6 +34,8 @@ const BookingSchema = new mongoose.Schema({
     paymentStatus: { type: String, default: 'Pending' },
   },
   notes: { type: String },
+  contractSigned: { type: Boolean, default: false },
+  contractSignedAt: { type: Date },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Booking', BookingSchema);

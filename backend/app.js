@@ -31,6 +31,8 @@ const learningPlanRoutes = require('./routes/learningPlanRoutes');
 const quizRoutes = require('./routes/quizRoutes');
 const learningMemoryRoutes = require('./routes/learningMemoryRoutes');
 const knowledgeRoutes = require('./routes/knowledgeRoutes');
+const kycRoutes = require('./routes/kycRoutes');
+const contractRoutes = require('./routes/contractRoutes');
 const guruRecommendationRoutes = require('./routes/guruRecommendationRoutes');
 const { webhookHandler } = require('./controllers/paymentController');
 
@@ -89,6 +91,8 @@ app.use('/api/ai/learning-plans', learningPlanRoutes);
 app.use('/api/ai/quizzes', quizRoutes);
 app.use('/api/ai/learning-memory', learningMemoryRoutes);
 app.use('/api/ai/knowledge', knowledgeRoutes);
+app.use('/api/kyc', kycRoutes);
+app.use('/api/contracts', contractRoutes);
 app.use('/api/ai/guru-recommendations', guruRecommendationRoutes);
 app.use(errorHandler);
 

@@ -40,6 +40,11 @@ const UserSchema = new mongoose.Schema({
     enum: ['pending', 'verified', 'rejected'],
     default: 'pending',
   },
+  kyc_document: {
+    type: String,
+    default: null,
+  }, // Nepal citizenship or passport document proof
+  kyc_verified_at: { type: Date },
   online: { type: Boolean, default: false },
   lastSeenAt: { type: Date },
 }, { timestamps: true });

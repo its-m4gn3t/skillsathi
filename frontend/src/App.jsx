@@ -36,6 +36,7 @@ const Challenges = lazy(() => import('@/pages/Challenges'));
 const Showcase = lazy(() => import('@/pages/Showcase'));
 const Community = lazy(() => import('@/pages/Community'));
 const AITutor = lazy(() => import('@/pages/AITutor'));
+const KYC = lazy(() => import('@/pages/KYC'));
 const Jobs = lazy(() => import('@/pages/Jobs'));
 const JobDetail = lazy(() => import('@/pages/JobDetail'));
 const VerifyCertificate = lazy(() => import('@/pages/VerifyCertificate'));
@@ -213,6 +214,14 @@ const App = () => {
                   element={
                     <ProtectedRoute>
                       <AITutor />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/kyc"
+                  element={
+                    <ProtectedRoute>
+                      <KYC />
                     </ProtectedRoute>
                   }
                 />
