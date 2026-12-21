@@ -97,7 +97,7 @@ const EmptyCard = ({ icon, title, description }) => (
 );
 
 const defaultUserForm = {
-  name: '', email: '', password: '', role: 'Shishya', status: 'active', kyc_status: 'pending', phone: '', bio: '',
+  name: '', email: '', password: '', role: 'Shishya', status: 'active', kyc_status: 'pending', phone: '', bio: '', permissions: '',
 };
 
 const userToForm = (user) => ({
@@ -109,6 +109,7 @@ const userToForm = (user) => ({
   kyc_status: user.kyc_status || 'pending',
   phone: user.phone || '',
   bio: user.bio || '',
+  permissions: Array.isArray(user.permissions) ? user.permissions.join('\n') : '',
 });
 
 const ROLE_CHIPS = [
@@ -543,6 +544,7 @@ const AdminPanel = () => {
       kyc_status: userForm.kyc_status,
       phone: userForm.phone.trim(),
       bio: userForm.bio.trim(),
+      permissions: userForm.permissions.split(/[\n,]/).map((item) => item.trim()).filter(Boolean),
     };
     if (!editingUser) payload.password = userForm.password;
     setSavingUser(true);
@@ -1475,26 +1477,29 @@ const AdminPanel = () => {
         )}
       />
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar" role="tablist" aria-label="Admin sections">
-        {TABS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.value}
-            onClick={() => setTab(item.value)}
-            className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold transition ${
-              tab === item.value
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card text-foreground hover:border-primary/40'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'overview' && renderOverview()}
+      <div className="flex flex-col gap-4 md:flex-row">
+        <aside className="md:w-52 md:shrink-0">
+          <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0" role="tablist" aria-label="Admin sections">
+            {TABS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.value}
+                onClick={() => setTab(item.value)}
+                className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold transition md:w-full md:rounded-xl md:text-left ${
+                  tab === item.value
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card text-foreground hover:border-primary/40'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="min-w-0 flex-1 space-y-4">
+          {tab === 'overview' && renderOverview()}
       {tab === 'users' && renderUsers()}
       {tab === 'support' && renderSupport()}
       {tab === 'skills' && renderSkills()}
@@ -1503,6 +1508,8 @@ const AdminPanel = () => {
       {tab === 'plans' && renderPlans()}
       {tab === 'settings' && renderSettings()}
       {tab === 'audit' && renderAudit()}
+        </div>
+      </div>
 
       <BottomSheet
         open={Boolean(adjustTarget)}
@@ -1659,6 +1666,10 @@ const AdminPanel = () => {
           <div className="space-y-1.5">
             <Label htmlFor="user-bio">Bio</Label>
             <Textarea id="user-bio" rows={3} value={userForm.bio} onChange={(event) => setUserForm((prev) => ({ ...prev, bio: event.target.value }))} placeholder="Short profile note" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="user-permissions">Extra permissions (one per line or comma-separated)</Label>
+            <Textarea id="user-permissions" rows={3} value={userForm.permissions} onChange={(event) => setUserForm((prev) => ({ ...prev, permissions: event.target.value }))} placeholder="For example admin:plans.read" />
           </div>
         </div>
       </BottomSheet>
