@@ -31,6 +31,7 @@ const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Unauthorized = lazy(() => import('@/pages/Unauthorized'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const ExploreFree = lazy(() => import('@/pages/ExploreFree'));
+const Roadmap = lazy(() => import('@/pages/Roadmap'));
 const QaPage = lazy(() => import('@/pages/QaPage'));
 const Challenges = lazy(() => import('@/pages/Challenges'));
 const Showcase = lazy(() => import('@/pages/Showcase'));
@@ -102,6 +103,7 @@ const App = () => {
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/skills" element={<SkillSearch />} />
                 <Route path="/explore/free" element={<PublicContainer><ExploreFree /></PublicContainer>} />
+                <Route path="/roadmaps/:slug" element={<PublicContainer><Roadmap /></PublicContainer>} />
                 <Route path="/jobs" element={<PublicContainer><Jobs /></PublicContainer>} />
                 <Route path="/jobs/:id" element={<PublicContainer><JobDetail /></PublicContainer>} />
                 <Route path="/verify/:hash" element={<PublicContainer><VerifyCertificate /></PublicContainer>} />

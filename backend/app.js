@@ -34,6 +34,7 @@ const knowledgeRoutes = require('./routes/knowledgeRoutes');
 const kycRoutes = require('./routes/kycRoutes');
 const contractRoutes = require('./routes/contractRoutes');
 const guruRecommendationRoutes = require('./routes/guruRecommendationRoutes');
+const roadmapRoutes = require('./routes/roadmapRoutes');
 const { webhookHandler } = require('./controllers/paymentController');
 
 const app = express();
@@ -94,6 +95,7 @@ app.use('/api/ai/knowledge', knowledgeRoutes);
 app.use('/api/kyc', kycRoutes);
 app.use('/api/contracts', contractRoutes);
 app.use('/api/ai/guru-recommendations', guruRecommendationRoutes);
+app.use('/api/roadmaps', roadmapRoutes);
 app.use(errorHandler);
 
 module.exports = app;

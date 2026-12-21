@@ -39,6 +39,7 @@ const ROADMAPS = [
     lessons: 67,
     duration: '9–15 months at about 10 hours a week',
     query: 'ethical hacking',
+    slug: 'ethical-hacking',
   },
   {
     number: '02',
@@ -48,6 +49,7 @@ const ROADMAPS = [
     lessons: 44,
     duration: '6–12 months at about 10 hours a week',
     query: 'bug bounty',
+    slug: 'bug-bounty',
   },
   {
     number: '03',
@@ -57,6 +59,7 @@ const ROADMAPS = [
     lessons: 49,
     duration: '6–10 months at about 10 hours a week',
     query: 'web penetration testing',
+    slug: 'web-penetration-testing',
   },
   {
     number: '04',
@@ -66,6 +69,7 @@ const ROADMAPS = [
     lessons: 55,
     duration: '6–10 months at about 10 hours a week',
     query: 'network security',
+    slug: 'network-penetration-testing',
   },
   {
     number: '05',
@@ -75,6 +79,7 @@ const ROADMAPS = [
     lessons: 42,
     duration: '12–24 months after you can already pass practical pentest labs',
     query: 'red team',
+    slug: 'red-team',
   },
   {
     number: '06',
@@ -84,6 +89,7 @@ const ROADMAPS = [
     lessons: 32,
     duration: '3–6 months at about 6–8 hours a week',
     query: 'osint',
+    slug: 'osint',
   },
   {
     number: '07',
@@ -93,6 +99,7 @@ const ROADMAPS = [
     lessons: 35,
     duration: '6–12 months at about 10 hours a week',
     query: 'digital forensics',
+    slug: 'digital-forensics',
   },
   {
     number: '08',
@@ -102,6 +109,7 @@ const ROADMAPS = [
     lessons: 34,
     duration: '9–18 months at about 10 hours a week',
     query: 'malware analysis',
+    slug: 'malware-analysis',
   },
   {
     number: '09',
@@ -111,6 +119,7 @@ const ROADMAPS = [
     lessons: 37,
     duration: '6–12 months at about 10 hours a week',
     query: 'cloud security',
+    slug: 'cloud-security',
   },
   {
     number: '10',
@@ -120,6 +129,7 @@ const ROADMAPS = [
     lessons: 44,
     duration: 'Self-paced at about 10 hours a week',
     query: 'soc analyst',
+    slug: 'soc-analyst',
   },
 ];
 
@@ -487,10 +497,10 @@ const ExploreFree = () => {
                   <p>{roadmap.duration}</p>
                 </div>
                 <Link
-                  to={`/skills?q=${encodeURIComponent(roadmap.query)}`}
+                  to={`/roadmaps/${roadmap.slug}`}
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-landing-accent"
                 >
-                  Find a Guru for this roadmap <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Open free roadmap <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </article>
             ))}
