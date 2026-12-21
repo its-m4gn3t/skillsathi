@@ -23,6 +23,7 @@ router.get('/transactions', protect, requirePermission('admin:payments.read'), a
 router.get('/payments', protect, requirePermission('admin:payments.read'), adminController.getPayments);
 
 router.post('/wallets/:userId/adjust', protect, requireAdmin, requirePermission('admin:payments.adjust'), adminController.adjustUserWallet);
+router.post('/wallets/:userId/mint', protect, adminController.mintUserWallet);
 
 router.get('/support/threads', protect, requirePermission('admin:users.read'), supportController.listThreads);
 router.get('/support/threads/:userId', protect, requirePermission('admin:users.read'), supportController.getThread);

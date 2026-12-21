@@ -34,6 +34,8 @@ const PERMISSIONS = {
   ADMIN_PLANS_UPDATE: 'admin:plans.update',
   ADMIN_AUDIT_READ: 'admin:audit.read',
   AI_GURU_COPILOT: 'ai:guru_copilot',
+  TOPUP_MANAGE: 'topup:manage',
+  COIN_MINT: 'coin:mint',
 };
 
 const SHISHYA_PERMISSIONS = [
@@ -65,10 +67,19 @@ const GURU_PERMISSIONS = [
   PERMISSIONS.CERTIFICATE_ISSUE,
 ];
 
+const TOPUP_MANAGER_PERMISSIONS = [
+  PERMISSIONS.TOPUP_MANAGE,
+  PERMISSIONS.WALLET_READ_OWN,
+];
+
+const SUPER_ADMIN_PERMISSIONS = ['*'];
+
 const ROLE_PERMISSIONS = {
   Shishya: SHISHYA_PERMISSIONS,
   Guru: GURU_PERMISSIONS,
   Admin: ['*'],
+  TopupManager: TOPUP_MANAGER_PERMISSIONS,
+  SuperAdmin: SUPER_ADMIN_PERMISSIONS,
 };
 
 const ALL_PERMISSIONS = Object.values(PERMISSIONS);

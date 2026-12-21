@@ -7,7 +7,7 @@ const UserSchema = new mongoose.Schema({
   password: { type: String, required: true, select: false },
   role: {
     type: String,
-    enum: ['Guru', 'Shishya', 'Admin'],
+    enum: ['Guru', 'Shishya', 'Admin', 'TopupManager', 'SuperAdmin'],
     default: 'Shishya',
   },
   phone: { type: String, trim: true },
@@ -21,6 +21,7 @@ const UserSchema = new mongoose.Schema({
     },
     address: String,
   },
+  uid: { type: String, unique: true, sparse: true, index: true },
   avatar: { type: String, default: 'default_avatar_url' },
   bio: { type: String },
   status: {
@@ -46,6 +47,9 @@ const UserSchema = new mongoose.Schema({
 UserSchema.index({ location: '2dsphere' });
 
 UserSchema.pre('save', async function (next) {
+  if (!this.uid) {
+    this.uid = 'SS' + Math.random().toString(36).slice(2, 10).toUpperCase();
+  }
   if (!this.isModified('password')) return next();
 
   try {

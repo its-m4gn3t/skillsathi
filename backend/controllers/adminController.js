@@ -1004,6 +1004,43 @@ exports.adjustUserWallet = async (req, res, next) => {
   }
 };
 
+exports.mintUserWallet = async (req, res, next) => {
+  try {
+    if (req.user.role !== 'SuperAdmin') {
+      return res.status(403).json({ message: 'Only SuperAdmin can mint coins' });
+    }
+    if (!mongoose.isValidObjectId(req.params.userId)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    const points = Number(req.body && req.body.points);
+    if (!Number.isInteger(points) || points <= 0) {
+      return res.status(400).json({ message: 'points must be a positive integer' });
+    }
+    const user = await User.findById(req.params.userId).select('_id name email role');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const { creditWallet } = require('../utils/wallet');
+    const result = await creditWallet({
+      userId: user._id,
+      points,
+      type: 'admin_adjust',
+      description: `Minted by SuperAdmin${req.body.reason ? ' - ' + req.body.reason : ''}`,
+      refType: 'mint',
+      refId: user._id,
+      idempotencyKey: `mint:${user._id}:${Date.now()}`,
+    });
+    await logAudit({
+      req,
+      action: 'wallet.mint',
+      targetType: 'User',
+      targetId: user._id,
+      meta: { points, reason: req.body && req.body.reason },
+    });
+    return res.json({ wallet: result.wallet, transaction: result.transaction });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 exports.getPlans = async (req, res, next) => {
   try {
     const plans = await Plan.find({}).sort({ order: 1, priceMonthly: 1, createdAt: 1 }).lean();
