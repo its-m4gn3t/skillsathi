@@ -355,6 +355,20 @@ const Profile = () => {
           <div className="space-y-1.5">
             <Label htmlFor="pf-avatar">Avatar URL</Label>
             <Input id="pf-avatar" type="url" value={form.avatar} onChange={(event) => setForm((prev) => ({ ...prev, avatar: event.target.value }))} placeholder="https://..." />
+            <label className="mt-1 block text-xs font-semibold text-muted-foreground" htmlFor="pf-avatar-file">Or upload an image</label>
+            <input
+              id="pf-avatar-file"
+              type="file"
+              accept="image/*"
+              className="mt-1 block w-full text-xs"
+              onChange={(event) => {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => setForm((prev) => ({ ...prev, avatar: String(reader.result || '') }));
+                reader.readAsDataURL(file);
+              }}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pf-address">Address</Label>

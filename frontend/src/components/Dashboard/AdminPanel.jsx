@@ -4,7 +4,7 @@ import {
   Users, BookOpen, CalendarDays, IndianRupee, Coins, ShieldCheck, Star,
   Search, RefreshCw, Loader2, Coins as PointsIcon, Settings as SettingsIcon,
   ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon, Eye, Trash2,
-  UserPlus, GraduationCap, Presentation, MessagesSquare, MessageCircle, Send,
+  UserPlus, GraduationCap, Presentation,   MessagesSquare, MessageCircle, Send, MessageSquare,
 } from 'lucide-react';
 import {
   getStats, getUsers, createUser, getUserDetails, updateUser, deleteUser,
@@ -14,6 +14,7 @@ import {
   getSupportThreads, getSupportThread, sendSupportReply as postSupportReply,
   loadSupportPoints,
 } from '@/services/admin';
+import { getQaSubmissions } from '@/services/community';
 import PageHeader from '@/components/ui/PageHeader';
 import StatCard from '@/components/ui/StatCard';
 import EmptyState from '@/components/ui/EmptyState';
@@ -41,6 +42,7 @@ const TABS = [
   { value: 'payments', label: 'Payments' },
   { value: 'plans', label: 'Plans' },
   { value: 'settings', label: 'Settings' },
+  { value: 'qa', label: 'Q&A' },
   { value: 'audit', label: 'Audit' },
 ];
 
@@ -207,6 +209,9 @@ const AdminPanel = () => {
   const [logAction, setLogAction] = useState('');
   const [logsLoading, setLogsLoading] = useState(false);
 
+  const [qaItems, setQaItems] = useState([]);
+  const [qaLoading, setQaLoading] = useState(false);
+
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
     try {
@@ -358,6 +363,18 @@ const AdminPanel = () => {
     }
   }, [logAction]);
 
+  const fetchQa = useCallback(async () => {
+    setQaLoading(true);
+    try {
+      const res = await getQaSubmissions();
+      setQaItems(Array.isArray(res?.items) ? res.items : (Array.isArray(res) ? res : []));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not load Q&A submissions.');
+    } finally {
+      setQaLoading(false);
+    }
+  }, []);
+
   const fetchSupportThreads = useCallback(async (silent = false) => {
     if (!silent) setSupportThreadsLoading(true);
     try {
@@ -460,6 +477,7 @@ const AdminPanel = () => {
     if (tab === 'plans') fetchPlans();
     if (tab === 'settings') fetchSettings();
     if (tab === 'audit') fetchLogs(1, false);
+    if (tab === 'qa') fetchQa();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
@@ -719,6 +737,34 @@ const AdminPanel = () => {
       setSavingSettings(false);
     }
   };
+
+  const renderQa = () => (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">Tech Q&A submissions</h2>
+        <Button size="sm" variant="outline" onClick={fetchQa} disabled={qaLoading}>
+          <RefreshCw className={`mr-1.5 h-4 w-4 ${qaLoading ? 'animate-spin' : ''}`} /> Refresh
+        </Button>
+      </div>
+      {qaLoading && qaItems.length === 0 ? (
+        <div className="space-y-2">{[0, 1, 2].map((item) => <Skeleton key={item} className="h-20 rounded-2xl" />)}</div>
+      ) : qaItems.length === 0 ? (
+        <EmptyCard icon={MessageSquare} title="No Q&A submissions" description="Tech Q&A posts will appear here." />
+      ) : (
+        <div className="space-y-2">
+          {qaItems.map((item) => (
+            <Card key={item._id} className="p-4">
+              <p className="text-sm font-semibold">{item.title || item.question || 'Q&A submission'}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.author?.name || item.user?.name || 'User'} · {formatDate(item.createdAt)}</p>
+              {item.content || item.body ? (
+                <p className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap break-words line-clamp-3">{item.content || item.body}</p>
+              ) : null}
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const renderOverview = () => {
     if (statsLoading && !stats) {
@@ -1507,6 +1553,7 @@ const AdminPanel = () => {
       {tab === 'payments' && renderPayments()}
       {tab === 'plans' && renderPlans()}
       {tab === 'settings' && renderSettings()}
+      {tab === 'qa' && renderQa()}
       {tab === 'audit' && renderAudit()}
         </div>
       </div>

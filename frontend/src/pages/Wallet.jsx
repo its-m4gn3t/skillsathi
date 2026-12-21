@@ -64,6 +64,7 @@ const Wallet = () => {
   const [providers, setProviders] = useState({ esewa: false, khalti: false });
   const [payAmount, setPayAmount] = useState('100');
   const [paying, setPaying] = useState('');
+  const [esewaReceipt, setEsewaReceipt] = useState('');
   const messagesRef = useRef(null);
 
   const pricing = billing?.pricing || {
@@ -426,6 +427,29 @@ const Wallet = () => {
                 Online payment is not set up yet. Ask the admin in the chat below.
               </p>
             )}
+            <div className="mt-3 space-y-2 rounded-xl border border-border bg-accent/10 p-3">
+              <p className="text-xs font-semibold">Static eSewa QR top-up</p>
+              <img
+                src="https://www.esewa.com.np/static/img/esewa_scan_qr.png"
+                alt="eSewa QR code"
+                className="h-32 w-32 rounded-lg object-cover"
+              />
+              <Input
+                type="text"
+                placeholder="Transaction ID (e.g. TX123456789)"
+                value={esewaReceipt}
+                onChange={(event) => setEsewaReceipt(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => sendChat('Paid with static eSewa QR: ' + (esewaReceipt ? esewaReceipt.trim() : ''))}
+                disabled={chatSending || !esewaReceipt?.trim()}
+              >
+                Mark as paid
+              </Button>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
