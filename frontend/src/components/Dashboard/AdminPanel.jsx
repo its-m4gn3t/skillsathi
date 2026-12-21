@@ -28,6 +28,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
+import api from '@/utils/api';
+import { gsap } from 'gsap';
 
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -43,6 +45,7 @@ const TABS = [
   { value: 'plans', label: 'Plans' },
   { value: 'settings', label: 'Settings' },
   { value: 'qa', label: 'Q&A' },
+  { value: 'topup', label: 'Top-up' },
   { value: 'audit', label: 'Audit' },
 ];
 
@@ -211,6 +214,10 @@ const AdminPanel = () => {
 
   const [qaItems, setQaItems] = useState([]);
   const [qaLoading, setQaLoading] = useState(false);
+
+  const [topupForm, setTopupForm] = useState({ uid: '', points: '', reason: '' });
+  const [topupLoading, setTopupLoading] = useState(false);
+  const panelRef = useRef(null);
 
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
@@ -481,6 +488,11 @@ const AdminPanel = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
+  useEffect(() => {
+    if (!panelRef.current) return;
+    gsap.fromTo(panelRef.current, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' });
+  }, [tab]);
+
   const statsData = stats?.stats || {};
   const revenueSeries = useMemo(() => (Array.isArray(stats?.revenueSeries) ? stats.revenueSeries : []).map((row) => ({
     month: row.month,
@@ -737,6 +749,53 @@ const AdminPanel = () => {
       setSavingSettings(false);
     }
   };
+
+  const submitTopup = async () => {
+    const uid = topupForm.uid.trim();
+    const points = Number(topupForm.points);
+    if (!uid) { toast.error('Enter a UID.'); return; }
+    if (!Number.isInteger(points) || points <= 0) { toast.error('Enter positive whole points.'); return; }
+    if (!topupForm.reason.trim()) { toast.error('A reason is required.'); return; }
+    setTopupLoading(true);
+    try {
+      const res = await api.post('/topup/credit', { uid, points, reason: topupForm.reason.trim() });
+      toast.success(`Credited ${points} points to ${res.data?.user?.name || uid}.`);
+      setTopupForm({ uid: '', points: '', reason: '' });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not credit points.');
+    } finally {
+      setTopupLoading(false);
+    }
+  };
+
+  const renderTopup = () => (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">Top-up by UID</h2>
+      </div>
+      <Card className="p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="topup-uid">User UID</Label>
+            <Input id="topup-uid" value={topupForm.uid} onChange={(e) => setTopupForm((p) => ({ ...p, uid: e.target.value }))} placeholder="SSXXXXXXXX" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="topup-points">Points</Label>
+            <Input id="topup-points" type="number" value={topupForm.points} onChange={(e) => setTopupForm((p) => ({ ...p, points: e.target.value }))} placeholder="100" />
+          </div>
+        </div>
+        <div className="mt-3 space-y-1.5">
+          <Label htmlFor="topup-reason">Reason</Label>
+          <Input id="topup-reason" value={topupForm.reason} onChange={(e) => setTopupForm((p) => ({ ...p, reason: e.target.value }))} placeholder="Cash payment received" />
+        </div>
+        <div className="mt-4">
+          <Button onClick={submitTopup} disabled={topupLoading}>
+            {topupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Credit points
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
 
   const renderQa = () => (
     <div className="space-y-4">
@@ -1511,7 +1570,7 @@ const AdminPanel = () => {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" ref={panelRef}>
       <PageHeader
         eyebrow="Admin"
         title="Platform console"
@@ -1554,6 +1613,7 @@ const AdminPanel = () => {
       {tab === 'plans' && renderPlans()}
       {tab === 'settings' && renderSettings()}
       {tab === 'qa' && renderQa()}
+      {tab === 'topup' && renderTopup()}
       {tab === 'audit' && renderAudit()}
         </div>
       </div>

@@ -340,6 +340,12 @@ const Profile = () => {
         )}
       >
         <div className="space-y-3 px-5 pb-2 sm:px-6">
+          {user?.uid ? (
+            <div className="space-y-1.5">
+              <Label>Your UID (for top-ups)</Label>
+              <Input value={user.uid} readOnly className="font-mono" />
+            </div>
+          ) : null}
           <div className="space-y-1.5">
             <Label htmlFor="pf-name">Name</Label>
             <Input id="pf-name" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} />
