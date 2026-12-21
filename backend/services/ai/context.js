@@ -19,11 +19,21 @@ const getLearningProfile = async (userId) => {
   }
 };
 
+const getLearningMemory = async (userId) => {
+  try {
+    const LearningMemory = require('../../models/LearningMemory');
+    return await LearningMemory.findOne({ user: userId }).lean();
+  } catch (err) {
+    return null;
+  }
+};
+
 const buildContext = async ({ user, mode, messages, partnerId }) => {
   const safeMessages = redact(messages).map((message) => ({ role: message.role, content: message.content }));
   const window = safeMessages.slice(-WINDOW_SIZE);
   const curriculum = await getPartnerCurriculum(partnerId);
   const profile = await getLearningProfile(user._id);
+  const memory = await getLearningMemory(user._id);
   return {
     systemPolicy: SYSTEM_POLICY_LAYER,
     promptVersion: PROMPT_VERSIONS[mode] || '1.0.0',
@@ -42,6 +52,12 @@ const buildContext = async ({ user, mode, messages, partnerId }) => {
       preferredLanguage: profile.preferredLanguage,
       dailyStudyMinutes: profile.dailyStudyMinutes,
       explanationStyle: profile.explanationStyle,
+    } : null,
+    learningMemory: memory && memory.consentGiven ? {
+      topicsStudied: memory.topicsStudied,
+      weakAreas: memory.weakAreas,
+      strongAreas: memory.strongAreas,
+      currentRoadmap: memory.currentRoadmap,
     } : null,
   };
 };

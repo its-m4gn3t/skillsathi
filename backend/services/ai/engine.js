@@ -105,6 +105,7 @@ const runTurn = async ({ user, payload, idempotencyKey }) => {
     `[MODE] ${context.modePrompt}`,
     `[PROMPT VERSION] ${context.promptVersion}`,
     context.learnerProfile ? `[LEARNER] level=${context.learnerProfile.skillLevel}, lang=${context.learnerProfile.preferredLanguage}, style=${context.learnerProfile.explanationStyle}, daily=${context.learnerProfile.dailyStudyMinutes}min, goal=${context.learnerProfile.goal || 'none'}` : null,
+    context.learningMemory ? `[MEMORY] topics=${context.learningMemory.topicsStudied.join(',') || 'none'}, weak=${context.learningMemory.weakAreas.join(',') || 'none'}, strong=${context.learningMemory.strongAreas.join(',') || 'none'}` : null,
     `[CURRICULUM] ${context.curriculum.skillCount} approved skills: ${context.curriculum.skillTitles.slice(0, 8).join(', ')}`,
     ...context.conversationWindow.map((message) => `${message.role.toUpperCase()}: ${message.content}`),
     'Answer in a short, safe reply. Ask a diagnostic question when useful.',

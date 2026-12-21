@@ -39,6 +39,7 @@ const AITutor = () => {
   const [profile, setProfile] = useState(null);
   const [plans, setPlans] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
+  const [memory, setMemory] = useState(null);
   const [quizGenerating, setQuizGenerating] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
   const [planGenerating, setPlanGenerating] = useState(false);
@@ -148,7 +149,27 @@ const AITutor = () => {
     loadProfile();
     loadPlans();
     loadQuizzes();
+    loadMemory();
   }, []);
+
+  const loadMemory = async () => {
+    try {
+      const res = await api.get('/ai/learning-memory');
+      setMemory(res.data?.memory || null);
+    } catch {
+      // silent
+    }
+  };
+
+  const toggleMemoryConsent = async () => {
+    try {
+      await api.put('/ai/learning-memory', { consentGiven: !memory?.consentGiven });
+      await loadMemory();
+      toast.success('Memory settings updated.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not update memory.');
+    }
+  };
 
   const loadQuizzes = async () => {
     try {
@@ -334,6 +355,24 @@ const AITutor = () => {
               </div>
             ))}
           </div>
+        )}
+      </Card>
+
+      <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-semibold">Learning memory</h3>
+          <Button type="button" size="sm" variant="outline" onClick={toggleMemoryConsent}>
+            {memory?.consentGiven ? 'Disable memory' : 'Enable memory'}
+          </Button>
+        </div>
+        {memory?.consentGiven ? (
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>Topics: {memory.topicsStudied?.join(', ') || 'none yet'}</p>
+            <p>Weak areas: {memory.weakAreas?.join(', ') || 'none yet'}</p>
+            <p>Strong areas: {memory.strongAreas?.join(', ') || 'none yet'}</p>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Memory is disabled. Enable to let the AI remember your learning context.</p>
         )}
       </Card>
 
