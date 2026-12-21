@@ -33,6 +33,9 @@ const AITutor = () => {
   const [summary, setSummary] = useState(null);
   const [sending, setSending] = useState(false);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [profileForm, setProfileForm] = useState({ goal: '', skillLevel: 'beginner', reason: '', dailyStudyMinutes: 30, preferredLanguage: 'en', explanationStyle: 'simple' });
+  const [profileSaving, setProfileSaving] = useState(false);
   const endRef = useRef(null);
 
   const scrollDown = () => {
@@ -100,6 +103,43 @@ const AITutor = () => {
 
   const points = Number(user?.wallet?.balancePoints ?? 0);
 
+  const loadProfile = async () => {
+    try {
+      const res = await api.get('/ai/learning-profile');
+      const p = res.data?.profile;
+      setProfile(p);
+      if (p) {
+        setProfileForm({
+          goal: p.goal || '',
+          skillLevel: p.skillLevel || 'beginner',
+          reason: p.reason || '',
+          dailyStudyMinutes: p.dailyStudyMinutes || 30,
+          preferredLanguage: p.preferredLanguage || 'en',
+          explanationStyle: p.explanationStyle || 'simple',
+        });
+      }
+    } catch {
+      // silent
+    }
+  };
+
+  const saveProfile = async () => {
+    setProfileSaving(true);
+    try {
+      const res = await api.put('/ai/learning-profile', profileForm);
+      setProfile(res.data?.profile || null);
+      toast.success('Learning profile saved.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not save profile.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  React.useEffect(() => {
+    loadProfile();
+  }, []);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -108,6 +148,82 @@ const AITutor = () => {
         subtitle="Ask questions, get step-by-step guidance and keep your mastery summary up to date."
         actions={<PointsChip points={points} />}
       />
+
+      {profile ? (
+        <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+          <h3 className="font-semibold mb-2">Your learning profile</h3>
+          <p className="text-muted-foreground text-xs mb-2">{profile.goal || 'Tell the AI what you want to learn'}</p>
+          <p className="text-muted-foreground text-xs">{profile.skillLevel} level — {profile.preferredLanguage} — {profile.dailyStudyMinutes} min daily</p>
+        </Card>
+      ) : (
+        <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+          <h3 className="font-semibold mb-2">Set up your learning profile</h3>
+          <div className="space-y-2">
+            <div>
+              <label className="text-muted-foreground text-xs block mb-1">Goal / what you want to learn</label>
+              <input
+                type="text"
+                value={profileForm.goal}
+                onChange={(e) => setProfileForm((prev) => ({ ...prev, goal: e.target.value }))}
+                placeholder="e.g. Full-stack web development"
+                className="w-full rounded border px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-muted-foreground text-xs block mb-1">Skill level</label>
+                <select
+                  value={profileForm.skillLevel}
+                  onChange={(e) => setProfileForm((prev) => ({ ...prev, skillLevel: e.target.value }))}
+                  className="w-full rounded border px-3 py-2 text-sm"
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-muted-foreground text-xs block mb-1">Daily study time (min)</label>
+                <input
+                  type="number"
+                  value={profileForm.dailyStudyMinutes}
+                  onChange={(e) => setProfileForm((prev) => ({ ...prev, dailyStudyMinutes: Number(e.target.value) || 30 }))}
+                  className="w-full rounded border px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-muted-foreground text-xs block mb-1">Preferred language</label>
+                <select
+                  value={profileForm.preferredLanguage}
+                  onChange={(e) => setProfileForm((prev) => ({ ...prev, preferredLanguage: e.target.value }))}
+                  className="w-full rounded border px-3 py-2 text-sm"
+                >
+                  <option value="en">English</option>
+                  <option value="ne">Nepali</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="text-muted-foreground text-xs block mb-1">Explanation style</label>
+              <select
+                value={profileForm.explanationStyle}
+                onChange={(e) => setProfileForm((prev) => ({ ...prev, explanationStyle: e.target.value }))}
+                className="w-full rounded border px-3 py-2 text-sm"
+              >
+                <option value="simple">Simple / direct</option>
+                <option value="detailed">Detailed / thorough</option>
+                <option value="analogy">Analogy-based</option>
+                <option value="code-first">Code-first</option>
+              </select>
+            </div>
+          </div>
+          <div className="mt-3">
+            <Button type="button" onClick={saveProfile} disabled={profileSaving} className="w-full">
+              {profileSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Save profile'}
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <Card className="space-y-2 p-4 text-sm">
         <div className="flex flex-wrap items-center gap-2">

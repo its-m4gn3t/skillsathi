@@ -10,10 +10,20 @@ const getPartnerCurriculum = async (partnerId) => {
   return { skillCount: skills.length, skillTitles: skills.map((skill) => skill.title) };
 };
 
+const getLearningProfile = async (userId) => {
+  try {
+    const LearningProfile = require('../../models/LearningProfile');
+    return await LearningProfile.findOne({ user: userId }).lean();
+  } catch (err) {
+    return null;
+  }
+};
+
 const buildContext = async ({ user, mode, messages, partnerId }) => {
   const safeMessages = redact(messages).map((message) => ({ role: message.role, content: message.content }));
   const window = safeMessages.slice(-WINDOW_SIZE);
   const curriculum = await getPartnerCurriculum(partnerId);
+  const profile = await getLearningProfile(user._id);
   return {
     systemPolicy: SYSTEM_POLICY_LAYER,
     promptVersion: PROMPT_VERSIONS[mode] || '1.0.0',
@@ -26,6 +36,13 @@ const buildContext = async ({ user, mode, messages, partnerId }) => {
     },
     curriculum,
     conversationWindow: window,
+    learnerProfile: profile ? {
+      goal: profile.goal,
+      skillLevel: profile.skillLevel,
+      preferredLanguage: profile.preferredLanguage,
+      dailyStudyMinutes: profile.dailyStudyMinutes,
+      explanationStyle: profile.explanationStyle,
+    } : null,
   };
 };
 
