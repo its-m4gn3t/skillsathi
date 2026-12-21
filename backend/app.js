@@ -23,6 +23,7 @@ const communityRoutes = require('./routes/communityRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const jobRoutes = require('./routes/jobRoutes');
 const topupRoutes = require('./routes/topupRoutes');
+const transferRoutes = require('./routes/transferRoutes');
 const { webhookHandler } = require('./controllers/paymentController');
 
 const app = express();
@@ -72,6 +73,7 @@ app.use('/api/community', communityRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/topup', topupRoutes);
+app.use('/api/transfer', transferRoutes);
 app.use(errorHandler);
 
 module.exports = app;

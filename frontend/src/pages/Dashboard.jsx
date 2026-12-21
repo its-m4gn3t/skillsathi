@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
 const initials = (name = '') => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U';
 const formatInr = (value) => `NRS ${Number(value || 0).toLocaleString('en-IN')}`;
@@ -98,6 +99,18 @@ const Dashboard = () => {
     if (tab === 'Upcoming') return bookings.filter((b) => b.status === 'Confirmed' || b.status === 'Pending');
     return bookings.filter((b) => b.status === tab);
   }, [bookings, isGuru, tab]);
+
+  const learningProgress = useMemo(() => {
+    const byMonth = {};
+    bookings.forEach((b) => {
+      if (b.status !== 'Completed') return;
+      const d = new Date(b.startTime || b.createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      byMonth[key] = (byMonth[key] || 0) + 1;
+    });
+    return Object.keys(byMonth).sort().map((key) => ({ month: key, completed: byMonth[key] }));
+  }, [bookings]);
 
   const summary = useMemo(() => {
     if (isGuru) {
@@ -284,6 +297,30 @@ const Dashboard = () => {
         <StatCard label={summary.second.label} value={summary.second.value} icon={summary.second.icon} />
         <StatCard label={summary.third.label} value={summary.third.value} icon={summary.third.icon} tone={summary.third.tone} />
       </div>
+
+      {learningProgress.length > 0 ? (
+        <Card className="p-4 sm:p-5">
+          <h2 className="font-display text-xl font-semibold tracking-tight">Learning progress</h2>
+          <p className="text-sm text-muted-foreground">Completed sessions per month.</p>
+          <div className="mt-3 h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={learningProgress} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="learnProgress" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }} />
+                <Area type="monotone" dataKey="completed" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#learnProgress)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      ) : null}
 
       <SegmentedControl value={tab} onChange={setTab} options={tabs} />
 

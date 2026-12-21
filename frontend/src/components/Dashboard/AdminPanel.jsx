@@ -46,6 +46,7 @@ const TABS = [
   { value: 'settings', label: 'Settings' },
   { value: 'qa', label: 'Q&A' },
   { value: 'topup', label: 'Top-up' },
+  { value: 'mint', label: 'Mint' },
   { value: 'audit', label: 'Audit' },
 ];
 
@@ -217,6 +218,8 @@ const AdminPanel = () => {
 
   const [topupForm, setTopupForm] = useState({ uid: '', points: '', reason: '' });
   const [topupLoading, setTopupLoading] = useState(false);
+  const [mintForm, setMintForm] = useState({ userId: '', points: '', reason: '' });
+  const [mintLoading, setMintLoading] = useState(false);
   const panelRef = useRef(null);
 
   const loadStats = useCallback(async () => {
@@ -768,6 +771,24 @@ const AdminPanel = () => {
     }
   };
 
+  const submitMint = async () => {
+    const userId = mintForm.userId.trim();
+    const points = Number(mintForm.points);
+    if (!userId) { toast.error('Enter a user ID.'); return; }
+    if (!Number.isInteger(points) || points <= 0) { toast.error('Enter positive whole points.'); return; }
+    if (!mintForm.reason.trim()) { toast.error('A reason is required.'); return; }
+    setMintLoading(true);
+    try {
+      const res = await api.post('/admin/wallets/' + userId + '/mint', { points, reason: mintForm.reason.trim() });
+      toast.success(`Minted ${points} points to user ${res.data?.user?.name || userId}.`);
+      setMintForm({ userId: '', points: '', reason: '' });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not mint points.');
+    } finally {
+      setMintLoading(false);
+    }
+  };
+
   const renderTopup = () => (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -791,6 +812,35 @@ const AdminPanel = () => {
         <div className="mt-4">
           <Button onClick={submitTopup} disabled={topupLoading}>
             {topupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Credit points
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+
+  const renderMint = () => (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">Mint coins (SuperAdmin)</h2>
+      </div>
+      <Card className="p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="mint-userId">User ID</Label>
+            <Input id="mint-userId" value={mintForm.userId} onChange={(e) => setMintForm((p) => ({ ...p, userId: e.target.value }))} placeholder="User ID" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mint-points">Points</Label>
+            <Input id="mint-points" type="number" value={mintForm.points} onChange={(e) => setMintForm((p) => ({ ...p, points: e.target.value }))} placeholder="100" />
+          </div>
+        </div>
+        <div className="mt-3 space-y-1.5">
+          <Label htmlFor="mint-reason">Reason</Label>
+          <Input id="mint-reason" value={mintForm.reason} onChange={(e) => setMintForm((p) => ({ ...p, reason: e.target.value }))} placeholder="Cash bonus" />
+        </div>
+        <div className="mt-4">
+          <Button onClick={submitMint} disabled={mintLoading}>
+            {mintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Mint points
           </Button>
         </div>
       </Card>
@@ -1614,6 +1664,7 @@ const AdminPanel = () => {
       {tab === 'settings' && renderSettings()}
       {tab === 'qa' && renderQa()}
       {tab === 'topup' && renderTopup()}
+      {tab === 'mint' && renderMint()}
       {tab === 'audit' && renderAudit()}
         </div>
       </div>

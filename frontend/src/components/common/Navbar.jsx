@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
@@ -57,10 +58,17 @@ const Navbar = ({ variant = 'public' }) => {
   const darkMode = theme?.darkMode ?? false;
   const toggleDarkMode = theme?.toggleDarkMode;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navRef = useRef(null);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (navRef.current) {
+      gsap.fromTo(navRef.current, { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' });
+    }
+  }, []);
 
   const points = Number(user?.wallet?.balancePoints ?? 0);
   const role = user?.role;
@@ -209,7 +217,7 @@ const Navbar = ({ variant = 'public' }) => {
 
   if (isApp) {
     return (
-      <header className="sticky top-0 z-40 hidden w-full border-b border-border/70 bg-background/90 backdrop-blur-md md:block">
+      <header ref={navRef} className="sticky top-0 z-40 hidden w-full border-b border-border/70 bg-background/90 backdrop-blur-md md:block">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {brand}
           <nav className="hidden items-center gap-1 md:flex" aria-label="App navigation">
@@ -261,7 +269,7 @@ const Navbar = ({ variant = 'public' }) => {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-landing-line/70 bg-landing-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-landing-bg/70">
+    <header ref={navRef} className="sticky top-0 z-50 w-full border-b border-landing-line/70 bg-landing-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-landing-bg/70">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {brand}
 

@@ -25,12 +25,10 @@ const Footer = () => {
           </p>
           <div className="flex flex-wrap gap-2 text-xs font-medium">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-landing-line bg-landing-bg px-3 py-1.5 text-landing-ink">
-              <GraduationCap className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" />
-              Local Gurus
+              <GraduationCap className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" /> Local Gurus
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-landing-line bg-landing-bg px-3 py-1.5 text-landing-ink">
-              <HeartHandshake className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" />
-              Fair calls &amp; sessions
+              <HeartHandshake className="h-3.5 w-3.5 text-landing-accent" aria-hidden="true" /> Fair calls & sessions
             </span>
           </div>
         </div>
@@ -39,29 +37,19 @@ const Footer = () => {
           <h3 className="font-display text-base font-semibold text-landing-ink">Explore</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li>
-              <Link to="/skills" className="transition-colors hover:text-landing-accent">
-                Find a Guru
-              </Link>
+              <Link to="/skills" className="transition-colors hover:text-landing-accent">Find a Guru</Link>
             </li>
             <li>
-              <Link to="/pricing" className="transition-colors hover:text-landing-accent">
-                Plans &amp; pricing
-              </Link>
+              <Link to="/pricing" className="transition-colors hover:text-landing-accent">Plans & pricing</Link>
             </li>
             <li>
-              <Link to="/signup" className="transition-colors hover:text-landing-accent">
-                Become a Guru
-              </Link>
+              <Link to="/signup" className="transition-colors hover:text-landing-accent">Become a Guru</Link>
             </li>
             <li>
-              <a href="/#how-it-works" className="transition-colors hover:text-landing-accent">
-                How it works
-              </a>
+              <a href="/#how-it-works" className="transition-colors hover:text-landing-accent">How it works</a>
             </li>
             <li>
-              <a href="/#faq" className="transition-colors hover:text-landing-accent">
-                Help &amp; FAQ
-              </a>
+              <a href="/#faq" className="transition-colors hover:text-landing-accent">Help & FAQ</a>
             </li>
           </ul>
         </div>
@@ -70,24 +58,16 @@ const Footer = () => {
           <h3 className="font-display text-base font-semibold text-landing-ink">Account</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li>
-              <Link to="/login" className="transition-colors hover:text-landing-accent">
-                Log in
-              </Link>
+              <Link to="/login" className="transition-colors hover:text-landing-accent">Log in</Link>
             </li>
             <li>
-              <Link to="/signup" className="transition-colors hover:text-landing-accent">
-                Create account
-              </Link>
+              <Link to="/signup" className="transition-colors hover:text-landing-accent">Create account</Link>
             </li>
             <li>
-              <Link to="/dashboard" className="transition-colors hover:text-landing-accent">
-                My sessions
-              </Link>
+              <Link to="/dashboard" className="transition-colors hover:text-landing-accent">My sessions</Link>
             </li>
             <li>
-              <Link to="/wallet" className="transition-colors hover:text-landing-accent">
-                Points wallet
-              </Link>
+              <Link to="/wallet" className="transition-colors hover:text-landing-accent">Points wallet</Link>
             </li>
           </ul>
         </div>
@@ -96,7 +76,7 @@ const Footer = () => {
       <div className="border-t border-landing-line">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-landing-muted sm:flex-row sm:px-6 lg:px-8">
           <p>© {year} Skillsathi. All rights reserved.</p>
-          <p>Learn locally. Teach proudly.</p>
+          <p>Developed by Visionx Technologies (Magnet and team)</p>
         </div>
       </div>
     </footer>
