@@ -40,6 +40,7 @@ const AITutor = () => {
   const [plans, setPlans] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [knowledgeDocs, setKnowledgeDocs] = useState([]);
+  const [guruRecs, setGuruRecs] = useState([]);
   const [knowledgeGenerating, setKnowledgeGenerating] = useState(false);
   const [memory, setMemory] = useState(null);
   const [quizGenerating, setQuizGenerating] = useState(false);
@@ -154,6 +155,15 @@ const AITutor = () => {
     loadMemory();
     loadKnowledge();
   }, []);
+
+  const loadGuruRecs = async () => {
+    try {
+      const res = await api.get('/ai/guru-recommendations', { params: { topic: profile?.goal || '' } });
+      setGuruRecs(Array.isArray(res.data?.gurus) ? res.data.gurus : []);
+    } catch {
+      // silent
+    }
+  };
 
   const loadKnowledge = async () => {
     try {
@@ -417,6 +427,26 @@ const AITutor = () => {
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-semibold">Find a Guru</h3>
+          {guruRecs.length === 0 ? (
+            <Button type="button" size="sm" onClick={loadGuruRecs} disabled={guruRecs.loading}>
+              Search for teachers
+            </Button>
+          ) : (
+            <ul className="space-y-1 text-xs text-muted-foreground">
+              {guruRecs.map((g) => (
+                <li key={g._id} className="flex items-center gap-2">
+                  <a href={`/guru/${g.uid}`} className="text-primary">{g.name}</a>
+                  <span>{g.skills?.length || 0} skills</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
 
       <Card className="space-y-2 p-4 text-sm">
