@@ -38,6 +38,8 @@ const AITutor = () => {
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [profile, setProfile] = useState(null);
   const [plans, setPlans] = useState([]);
+  const [quizzes, setQuizzes] = useState([]);
+  const [quizGenerating, setQuizGenerating] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
   const [planGenerating, setPlanGenerating] = useState(false);
   const [profileForm, setProfileForm] = useState({ goal: '', skillLevel: 'beginner', reason: '', dailyStudyMinutes: 30, preferredLanguage: 'en', explanationStyle: 'simple' });
@@ -145,7 +147,30 @@ const AITutor = () => {
   React.useEffect(() => {
     loadProfile();
     loadPlans();
+    loadQuizzes();
   }, []);
+
+  const loadQuizzes = async () => {
+    try {
+      const res = await api.get('/ai/quizzes');
+      setQuizzes(Array.isArray(res.data?.quizzes) ? res.data.quizzes : []);
+    } catch {
+      // silent
+    }
+  };
+
+  const generateQuiz = async () => {
+    setQuizGenerating(true);
+    try {
+      await api.post('/ai/quizzes/generate', { count: 5 });
+      await loadQuizzes();
+      toast.success('Quiz generated.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not generate quiz.');
+    } finally {
+      setQuizGenerating(false);
+    }
+  };
 
   const loadPlans = async () => {
     setPlanLoading(true);
@@ -282,6 +307,30 @@ const AITutor = () => {
                     </li>
                   ))}
                 </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-semibold">Quizzes</h3>
+          <Button type="button" size="sm" onClick={generateQuiz} disabled={quizGenerating}>
+            {quizGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Generate quiz'}
+          </Button>
+        </div>
+        {quizzes.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No quizzes yet. Click generate to create one.</p>
+        ) : (
+          <div className="space-y-3">
+            {quizzes.map((q) => (
+              <div key={q._id} className="rounded-lg border border-border p-3">
+                <p className="font-semibold text-sm">{q.topic} — {q.difficulty}</p>
+                <p className="text-xs text-muted-foreground">{q.totalQuestions} questions — {q.status}</p>
+                {q.status === 'graded' ? (
+                  <p className="text-xs mt-1">Score: {q.score}/{q.totalQuestions}</p>
+                ) : null}
               </div>
             ))}
           </div>
