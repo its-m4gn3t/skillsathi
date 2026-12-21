@@ -11,7 +11,7 @@ const renderIcon = (icon) => {
 const EmptyState = ({ icon, title, description, action, className }) => (
   <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
     {icon ? (
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center text-primary">
         {renderIcon(icon)}
       </div>
     ) : null}

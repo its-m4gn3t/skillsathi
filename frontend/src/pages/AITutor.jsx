@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Bot, Coins, RefreshCw, Send, Sparkles, User } from 'lucide-react';
+import { Bot, Coins, RefreshCw, Send, User } from 'lucide-react';
 import PageHeader from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -458,7 +458,7 @@ const AITutor = () => {
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Select value={mode} onValueChange={setMode}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -472,14 +472,14 @@ const AITutor = () => {
             <RefreshCw className="mr-1.5 h-4 w-4" /> New session
           </Button>
           <Button size="sm" type="button" variant="outline" onClick={loadSummary} disabled={!sessionId || loadingSummary}>
-            <Sparkles className="mr-1.5 h-4 w-4" /> {loadingSummary ? 'Loading...' : 'Session summary'}
+            <Bot className="mr-1.5 h-4 w-4" /> {loadingSummary ? 'Loading...' : 'Session summary'}
           </Button>
         </div>
 
         <div className="flex min-h-[260px] flex-col gap-3 rounded-2xl border border-border bg-muted/30 p-3 sm:p-4" aria-live="polite">
           {messages.length === 0 ? (
             <div className="m-auto max-w-sm text-center">
-              <span className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <span className="mx-auto mb-2 flex h-11 w-11 items-center justify-center text-primary">
                 <Bot className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="text-sm font-semibold">Ask your first question</p>
@@ -538,7 +538,7 @@ const AITutor = () => {
             </Button>
           </div>
         </form>
-      </Card>
+      </div>
 
       {summary ? (
         <Card className="space-y-2 p-4">

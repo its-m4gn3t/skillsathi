@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   CalendarDays, Clock, MessageSquare, Phone, Video, Wallet, Star, Check,
-  X, Loader2, RefreshCw, Sparkles, IndianRupee, CheckCircle2, XCircle,
+  X, Loader2, RefreshCw, IndianRupee, CheckCircle2, XCircle,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
 import useCallStore from '@/store/callStore';
@@ -355,7 +355,7 @@ const Dashboard = () => {
       {!user?.plan ? (
         <Card className="flex flex-col gap-3 border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <TrendingUp className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold">Upgrade your plan</p>
               <p className="text-xs text-muted-foreground">

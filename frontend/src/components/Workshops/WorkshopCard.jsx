@@ -114,7 +114,7 @@ const WorkshopCard = () => {
             <Motion.div
               key={ws._id}
               variants={itemVariants}
-              whileHover={{ y: -8, scale: 1.02, boxShadow: "0 15px 30px hsl(var(--shadow-color, 0 0% 0% / 0.1))" }}
+              
               transition={{ type: 'spring', stiffness: 200, damping: 15 }}
               className="relative bg-card rounded-2xl shadow-sm border border-border p-6 flex flex-col justify-between transform-gpu"
             >

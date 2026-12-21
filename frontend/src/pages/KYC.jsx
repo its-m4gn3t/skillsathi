@@ -65,7 +65,9 @@ const KYC = () => {
           <>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Document proof (text or reference)</label>
-              <Textarea
+              <label className="text-sm font-medium" htmlFor="kyc-doc">Document proof</label>
+            <Textarea
+                id="kyc-doc"
                 rows={4}
                 value={document}
                 onChange={(e) => setDocument(e.target.value)}

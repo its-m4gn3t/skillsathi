@@ -74,7 +74,7 @@ const QaPage = () => {
 
       <Card className="border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
             <Coins className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="space-y-1 text-sm">

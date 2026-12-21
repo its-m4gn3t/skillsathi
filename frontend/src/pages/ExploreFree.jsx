@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, CalendarDays, Clock, Compass, GraduationCap, Layers,
-  PlusCircle, Route, Sparkles, Trophy, Users,
+  PlusCircle, Route, Trophy, Users,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -284,7 +284,7 @@ const ExploreFree = () => {
 
       <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-landing-accent">SkillSathi Learn</p>
+          <p className="text-xs font-semibold  text-landing-accent">SkillSathi Learn</p>
           <h1 className="mt-3 max-w-xl font-display text-4xl font-semibold leading-[1.08] tracking-tight text-landing-ink sm:text-5xl">
             Start learning for free. Follow a path from the first step to specialist.
           </h1>
@@ -323,7 +323,7 @@ const ExploreFree = () => {
           return (
             <div key={card.title} className="rounded-2xl border border-landing-line bg-landing-surface p-5 shadow-paper">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-landing-accent">{card.eyebrow}</p>
+                <p className="text-[11px] font-semibold  text-landing-accent">{card.eyebrow}</p>
                 <CardIcon className="h-4 w-4 text-landing-accent" aria-hidden="true" />
               </div>
               <h2 className="mt-2 font-display text-lg font-semibold tracking-tight text-landing-ink">{card.title}</h2>
@@ -360,7 +360,7 @@ const ExploreFree = () => {
 
       <section id="start-here" className="scroll-mt-24 space-y-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Learning dashboard</p>
+          <p className="text-xs font-semibold  text-landing-accent">Learning dashboard</p>
           <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-landing-ink sm:text-3xl">Start here</h2>
         </div>
 
@@ -436,7 +436,7 @@ const ExploreFree = () => {
 
       <section id="roadmap" className="scroll-mt-24 space-y-5">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Structured learning roadmap</p>
+          <p className="text-xs font-semibold  text-landing-accent">Structured learning roadmap</p>
           <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-landing-ink sm:text-3xl">
             Follow a path from foundation to specialist
           </h2>
@@ -471,7 +471,7 @@ const ExploreFree = () => {
                 className="flex flex-col rounded-2xl border border-landing-line bg-landing-surface p-5 shadow-paper transition hover:border-landing-accent/50"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-landing-accent">
+                  <p className="text-xs font-semibold  text-landing-accent">
                     Roadmap {roadmap.number}
                   </p>
                   <span className="shrink-0 rounded-full border border-landing-line px-2.5 py-1 text-[11px] font-semibold text-landing-muted">
@@ -501,7 +501,7 @@ const ExploreFree = () => {
       <section id="classes" className="scroll-mt-24 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Free classes</p>
+            <p className="text-xs font-semibold  text-landing-accent">Free classes</p>
             <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-landing-ink sm:text-3xl">
               Learn with a verified Guru, at no cost
             </h2>
@@ -591,7 +591,7 @@ const ExploreFree = () => {
                   className="flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-landing-line bg-landing-surface shadow-paper transition hover:border-landing-accent/50"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-landing-line bg-gradient-to-r from-landing-accent-soft/70 to-transparent px-4 py-2.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-landing-accent">
+                    <span className="text-[11px] font-semibold  text-landing-accent">
                       Free class {String(index + 1).padStart(2, '0')}
                     </span>
                     <Badge variant={isLive ? 'default' : 'secondary'} className="capitalize">{item.status || 'scheduled'}</Badge>
@@ -628,7 +628,7 @@ const ExploreFree = () => {
                         <span>{item.attendees?.length || 0}/{item.capacity || 0} joined</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-landing-accent" aria-hidden="true" />
+                        <Trophy className="h-3.5 w-3.5 shrink-0 text-landing-accent" aria-hidden="true" />
                         <span>{seatsLeft > 0 ? `${seatsLeft} seats left` : 'Class full'}</span>
                       </div>
                     </dl>
@@ -660,7 +660,7 @@ const ExploreFree = () => {
 
       <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-landing-line bg-gradient-to-br from-landing-accent-soft/70 via-landing-surface to-landing-surface p-5 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Keep going</p>
+          <p className="text-xs font-semibold  text-landing-accent">Keep going</p>
           <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-landing-ink">Learning does not stop when class ends</h2>
           <p className="mt-1 text-sm text-landing-muted">Ask questions, take a challenge and share your project with the community.</p>
         </div>

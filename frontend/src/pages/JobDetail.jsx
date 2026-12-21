@@ -230,7 +230,7 @@ const JobDetail = () => {
               {applicants.map((item) => (
                 <li key={item.applicationId} className="rounded-2xl border border-border p-4">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold text-primary">
                       #{item.rank}
                     </span>
                     <Avatar className="h-10 w-10 shrink-0">

@@ -16,7 +16,7 @@ const PageHeader = ({ title, subtitle, backTo, actions, eyebrow, className }) =>
       ) : null}
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="mb-1.5 text-xs font-medium text-primary">
             {eyebrow}
           </p>
         ) : null}

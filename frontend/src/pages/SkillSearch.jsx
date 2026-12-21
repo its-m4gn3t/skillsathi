@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowRight, Compass, GraduationCap, Loader2, MapPin, Plus, Search,
-  SlidersHorizontal, Sparkles, X,
+  SlidersHorizontal, X,
 } from 'lucide-react';
 import { searchSkills, getNearbySkills, getSuggestions } from '@/services/skills';
 import useAuthStore from '@/store/authStore';
@@ -44,7 +44,7 @@ const EMPTY_FILTERS = {
 
 const EXPLORE_LINKS = [
   { to: '/explore/free', label: 'Free classes', icon: GraduationCap },
-  { to: '/qa', label: 'Tech Q&A', icon: Sparkles },
+  { to: '/qa', label: 'Tech Q&A', icon: Search },
   { to: '/showcase', label: 'Project showcase', icon: ArrowRight },
 ];
 
@@ -230,7 +230,7 @@ const SkillSearch = () => {
         <>
           <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Studio</p>
+              <p className="text-xs font-semibold  text-primary">Studio</p>
               <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">My skills</h1>
               <p className="mt-1 text-sm text-muted-foreground">Manage the skills you teach.</p>
             </div>
@@ -284,7 +284,7 @@ const SkillSearch = () => {
             />
             <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-landing-accent">Explore skills</p>
+                <p className="text-xs font-semibold  text-landing-accent">Explore skills</p>
                 <h1 className="mt-1.5 font-display text-3xl font-semibold leading-tight tracking-tight text-landing-ink sm:text-4xl">
                   Find a skill to learn
                 </h1>
@@ -400,7 +400,7 @@ const SkillSearch = () => {
 
           {activeFilters.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Active</span>
+              <span className="text-xs font-semibold  text-muted-foreground">Active</span>
               {activeFilters.map((item) => (
                 <button
                   key={item.key}
@@ -429,7 +429,7 @@ const SkillSearch = () => {
               )}
             </p>
             <div className="flex items-center gap-2">
-              <span className="hidden text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:inline">Sort</span>
+              <span className="hidden text-xs font-semibold  text-muted-foreground sm:inline">Sort</span>
               <div className="w-44">
                 <Select value={filters.sort} onValueChange={(value) => setFilters((f) => ({ ...f, sort: value }))}>
                   <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
@@ -445,7 +445,7 @@ const SkillSearch = () => {
 
           {!loading && popularTags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Popular</span>
+              <span className="text-xs font-semibold  text-muted-foreground">Popular</span>
               {popularTags.map((item) => (
                 <button
                   key={item}
@@ -478,7 +478,7 @@ const SkillSearch = () => {
             <Card className="p-0">
               <EmptyState
                 icon={Compass}
-                title="Something went wrong"
+                title="Search could not load"
                 description={error}
                 action={<Button onClick={() => load(1)}>Try again</Button>}
               />

@@ -213,7 +213,7 @@ const Community = () => {
 
               {friendsData.incoming.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Incoming requests</p>
+                  <p className="text-xs font-semibold  text-muted-foreground">Incoming requests</p>
                   {friendsData.incoming.map((request) => (
                     <PersonChip
                       key={request._id}
@@ -235,7 +235,7 @@ const Community = () => {
 
               {friendsData.outgoing.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sent requests</p>
+                  <p className="text-xs font-semibold  text-muted-foreground">Sent requests</p>
                   {friendsData.outgoing.map((request) => (
                     <PersonChip key={request._id} user={request.to} trailing={<Badge variant="outline">Pending</Badge>} />
                   ))}
@@ -244,7 +244,7 @@ const Community = () => {
             </Card>
 
             <Card className="space-y-3 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Your friends</p>
+              <p className="text-xs font-semibold  text-muted-foreground">Your friends</p>
               {friendsData.friends.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
                   No friends yet. Send a request to a fellow Shishya to get started.

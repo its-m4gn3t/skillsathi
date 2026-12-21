@@ -74,11 +74,12 @@ const NotificationOverlay = () => {
                   <li
                     key={item._id}
                     className={`rounded-xl border p-3 text-sm ${item.read ? 'border-border bg-card' : 'border-primary/30 bg-primary/5'}`}
-                    onClick={() => !item.read && markRead(item._id)}
                   >
+                    <button type="button" onClick={() => !item.read && markRead(item._id)} className="w-full text-left">
                     <p className="font-semibold">{item.title}</p>
                     {item.body ? <p className="mt-0.5 text-xs text-muted-foreground">{item.body}</p> : null}
                     <p className="mt-1 text-[10px] text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p>
+                    </button>
                   </li>
                 ))}
               </ul>

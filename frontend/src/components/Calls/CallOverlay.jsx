@@ -63,11 +63,11 @@ const CallOverlay = () => {
     return (
       <div className="fixed inset-0 z-[120] flex flex-col items-center justify-between bg-gradient-to-b from-zinc-900 via-zinc-950 to-black px-6 py-16 text-white">
         <div className="flex flex-col items-center gap-4 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
+          <p className="text-xs font-semibold  text-white/60">
             Incoming {incomingCall.type === 'video' ? 'video' : 'voice'} call
           </p>
           <div className="relative">
-            <span className="absolute inset-0 -m-3 animate-ping rounded-full bg-primary/30" />
+            
             <Avatar className="h-28 w-28 border-4 border-white/15">
               <AvatarImage src={caller.avatar} alt={caller.name} />
               <AvatarFallback className="text-3xl">{initials(caller.name)}</AvatarFallback>
@@ -115,9 +115,7 @@ const CallOverlay = () => {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-b from-zinc-900 via-zinc-950 to-black px-6 text-center">
             <div className="relative">
-              {callStatus !== 'active' && (
-                <span className="absolute inset-0 -m-3 animate-ping rounded-full bg-primary/30" />
-              )}
+
               <Avatar className="h-32 w-32 border-4 border-white/15">
                 <AvatarImage src={peerInfo.avatar} alt={peerInfo.name} />
                 <AvatarFallback className="text-4xl">{initials(peerInfo.name)}</AvatarFallback>

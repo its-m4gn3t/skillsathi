@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Coins, Plus, PhoneCall, ArrowDownLeft, ArrowUpRight, RefreshCw, Sparkles,
+  Coins, Plus, PhoneCall, ArrowDownLeft, ArrowUpRight, RefreshCw,
   ReceiptText, Loader2, MessageSquare, Send, MessageCircle,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
@@ -29,7 +29,7 @@ const QUICK_MESSAGES = [
 
 const TYPE_META = {
   topup: { label: 'Top-up', icon: ArrowDownLeft, tone: 'text-success' },
-  plan_bonus: { label: 'Plan bonus', icon: Sparkles, tone: 'text-success' },
+  plan_bonus: { label: 'Plan bonus', icon: Coins, tone: 'text-success' },
   refund: { label: 'Refund', icon: ArrowDownLeft, tone: 'text-success' },
   admin_adjust: { label: 'Admin adjustment', icon: RefreshCw, tone: 'text-muted-foreground' },
   call_earning: { label: 'Call earning', icon: ArrowUpRight, tone: 'text-success' },
@@ -240,7 +240,7 @@ const Wallet = () => {
       ) : null}
 
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/25 via-accent to-card p-5 sm:p-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Balance</p>
+        <p className="text-xs font-semibold  text-primary">Balance</p>
         <div className="mt-2 flex flex-wrap items-end gap-3">
           <p className="font-display text-5xl font-semibold leading-none tracking-tight">
             {Number(shownBalance).toLocaleString('en-IN')}
@@ -278,14 +278,14 @@ const Wallet = () => {
           label="Current plan"
           value={billing?.plan?.name || 'Starter'}
           hint={billing?.plan?.expiresAt ? `Renews/ends ${new Date(billing.plan.expiresAt).toLocaleDateString('en-IN')}` : 'Free plan'}
-          icon={Sparkles}
+          icon={Coins}
           tone="success"
         />
       </section>
 
       <Card className="flex flex-col gap-3 border-primary/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
             <MessageSquare className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -322,7 +322,7 @@ const Wallet = () => {
               const positive = Number(tx.points) >= 0;
               return (
                 <Card key={tx._id} className="flex items-center gap-3 rounded-2xl p-3.5">
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent ${meta.tone}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center ${meta.tone}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -434,7 +434,9 @@ const Wallet = () => {
                 alt="eSewa QR code"
                 className="h-32 w-32 rounded-lg object-cover"
               />
+              <label className="text-xs font-medium" htmlFor="esewa-tx">Transaction ID</label>
               <Input
+                id="esewa-tx"
                 type="text"
                 placeholder="Transaction ID (e.g. TX123456789)"
                 value={esewaReceipt}

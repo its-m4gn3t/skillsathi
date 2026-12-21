@@ -54,7 +54,7 @@ const VerifyCertificate = () => {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Skillsathi Passport</p>
+        <p className="text-xs font-semibold  text-primary">Skillsathi Passport</p>
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">Certificate verification</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Check that a skill certificate was issued by Skillsathi.
@@ -70,7 +70,7 @@ const VerifyCertificate = () => {
         </Card>
       ) : state.error ? (
         <Card className="flex flex-col items-center gap-3 p-6 text-center sm:p-8">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+          <span className="flex h-14 w-14 items-center justify-center text-destructive">
             <ShieldAlert className="h-7 w-7" aria-hidden="true" />
           </span>
           <h2 className="font-display text-xl font-semibold">Not verified</h2>
@@ -98,19 +98,19 @@ const VerifyCertificate = () => {
             </div>
             <dl className="divide-y divide-border border-t border-border px-5 sm:px-6">
               <div className="flex items-center justify-between gap-3 py-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Score</dt>
+                <dt className="text-xs font-semibold  text-muted-foreground">Score</dt>
                 <dd className="text-sm font-semibold">{cert.score} / 100</dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Issued on</dt>
+                <dt className="text-xs font-semibold  text-muted-foreground">Issued on</dt>
                 <dd className="text-sm font-semibold">{formatDate(cert.issueDate)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Issued by</dt>
+                <dt className="text-xs font-semibold  text-muted-foreground">Issued by</dt>
                 <dd className="text-sm font-semibold">{cert.guru?.name || 'Skillsathi Guru'}</dd>
               </div>
               <div className="py-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Credential hash</dt>
+                <dt className="text-xs font-semibold  text-muted-foreground">Credential hash</dt>
                 <dd className="mt-1 break-all font-mono text-xs text-muted-foreground">{cert.credentialHash}</dd>
               </div>
             </dl>

@@ -207,9 +207,9 @@ const Chat = ({ activeUserId, contactInfo }) => {
         {peerTyping && (
           <div className="flex justify-start">
             <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-border bg-card px-3 py-2">
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground" />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:120ms]" />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:240ms]" />
+              
+              
+              
             </div>
           </div>
         )}

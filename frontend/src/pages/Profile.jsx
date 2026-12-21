@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Pencil, MapPin, Wallet, Sparkles, Bell, Users, ShieldCheck, LogOut,
+  Pencil, MapPin, Wallet, Bell, Users, ShieldCheck, LogOut,
   Moon, Sun, Loader2, LocateFixed, CalendarDays, Coins, Award,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
@@ -155,7 +155,7 @@ const Profile = () => {
   const roleVariant = user.role === 'Admin' ? 'default' : user.role === 'Guru' ? 'success' : 'secondary';
   const quickLinks = [
     { to: '/wallet', label: 'Wallet', detail: `${Number(user.wallet?.balancePoints ?? 0).toLocaleString('en-IN')} pts`, icon: Wallet },
-    { to: '/pricing', label: 'Plans & pricing', detail: user.plan?.name || 'Starter plan', icon: Sparkles },
+    { to: '/pricing', label: 'Plans & pricing', detail: user.plan?.name || 'Starter plan', icon: Wallet },
     { to: '/notifications', label: 'Notifications', detail: 'Session and chat updates', icon: Bell },
   ];
   if (user.role === 'Guru') {
@@ -234,7 +234,7 @@ const Profile = () => {
                 to={`/verify/${cert.credentialHash}`}
                 className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper transition hover:border-primary/40"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
                   <Award className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -261,7 +261,7 @@ const Profile = () => {
                 to={link.to}
                 className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper transition hover:border-primary/40"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -280,7 +280,7 @@ const Profile = () => {
           onClick={toggleDarkMode}
           className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-accent/60"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
             {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </span>
           <span className="min-w-0 flex-1">
@@ -294,7 +294,7 @@ const Profile = () => {
           disabled={locating}
           className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-accent/60 disabled:opacity-60"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
             {locating ? <Loader2 className="h-5 w-5 animate-spin" /> : <LocateFixed className="h-5 w-5" />}
           </span>
           <span className="min-w-0 flex-1">
@@ -304,7 +304,7 @@ const Profile = () => {
         </button>
         {user.role === 'Admin' ? (
           <Link to="/admin" className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 transition hover:bg-accent/60">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
               <ShieldCheck className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -318,7 +318,7 @@ const Profile = () => {
           onClick={() => setLogoutOpen(true)}
           className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-destructive/5"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center text-destructive">
             <LogOut className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">

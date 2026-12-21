@@ -21,7 +21,7 @@ const SkillCard = ({ skill }) => {
             src={image}
             alt={skill.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-300"
           />
         ) : (
           <div className="relative flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/20 via-accent to-secondary">

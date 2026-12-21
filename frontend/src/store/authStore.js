@@ -67,7 +67,7 @@ const useAuthStore = create((set, get) => ({
         }
       }
 
-      toast.success('Welcome back!');
+      toast.success('Signed in.');
       return true;
     } catch (error) {
       toast.error(error?.response?.data?.message || 'Login failed. Please try again.');

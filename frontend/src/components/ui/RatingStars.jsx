@@ -46,7 +46,7 @@ const RatingStars = ({ value = 0, onChange, readOnly = false, size = 16, classNa
             onMouseEnter={() => setHovered(star)}
             onFocus={() => setHovered(star)}
             onBlur={() => setHovered(null)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-transform  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
           >
             <Star
               aria-hidden="true"

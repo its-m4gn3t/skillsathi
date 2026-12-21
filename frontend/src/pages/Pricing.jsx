@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Check, Sparkles, Loader2, ShieldCheck, Coins } from 'lucide-react';
+import { Check, Loader2, ShieldCheck, Coins } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
 import { getPlans, getBillingMe, createSubscriptionOrder, verifyPayment } from '@/services/billing';
 import { openRazorpayCheckout } from '@/components/Payments/PaymentForm';
@@ -149,7 +149,7 @@ const Pricing = () => {
       ) : sortedPlans.length === 0 ? (
         <Card className="p-0">
           <EmptyState
-            icon={Sparkles}
+            icon={Check}
             title="No plans available"
             description="Plans will show here once they are published."
           />
@@ -176,7 +176,7 @@ const Pricing = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-2xl font-semibold tracking-tight">{plan.name}</h2>
-                    <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <p className="mt-0.5 text-xs font-semibold  text-muted-foreground">
                       {plan.audience === 'all' ? 'For everyone' : `For ${plan.audience === 'Shishya' ? 'learners' : plan.audience === 'Guru' ? 'Gurus' : plan.audience}`}
                     </p>
                   </div>
@@ -240,7 +240,7 @@ const Pricing = () => {
           </div>
         </div>
         <div className="flex items-start gap-3">
-          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold">{pricing.callPointsPerMinute} pts per minute</p>
             <p className="text-xs text-muted-foreground">Voice and video calls between booked Gurus and learners.</p>

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Search, MapPin, CalendarDays, MessageSquare, Wallet, Sparkles,
-  ShieldCheck, Users, PlusCircle, ArrowRight, Star,
+  Search, MapPin, CalendarDays, MessageSquare, Wallet, Star,
+  ShieldCheck, Users, PlusCircle, ArrowRight,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
 import { searchSkills, getNearbySkills } from '@/services/skills';
@@ -144,7 +144,7 @@ const HomeFeed = () => {
     <div className="space-y-7">
       <PageHeader
         eyebrow="Home"
-        title={`Welcome back, ${user?.name || 'Shishya'}`}
+        title={`Hello, ${user?.name || 'Shishya'}`}
         subtitle="Find a local Guru, book a session or check what is next on your calendar."
         actions={(
           <Link to="/wallet" aria-label="Open wallet">
@@ -160,7 +160,7 @@ const HomeFeed = () => {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search skills, tags or Gurus"
           aria-label="Search skills"
-          className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring placeholder:text-muted-foreground"
         />
         <Button type="submit" size="sm" className="shrink-0">Search</Button>
       </form>
@@ -169,7 +169,7 @@ const HomeFeed = () => {
         <Card className="overflow-hidden border-primary/30 bg-gradient-to-br from-primary/15 via-card to-card p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Next session</p>
+              <p className="text-xs font-semibold  text-primary">Next session</p>
               <p className="truncate font-display text-xl font-semibold">{upcoming.skill?.title || 'Session'}</p>
               <p className="text-sm text-muted-foreground">
                 {formatWhen(upcoming.startTime)} · {upcoming.status}
@@ -196,7 +196,7 @@ const HomeFeed = () => {
               to={action.to}
               className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-3 text-center shadow-paper transition hover:-translate-y-0.5 hover:border-primary/40"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary">
+              <span className="flex h-10 w-10 items-center justify-center text-primary">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="text-xs font-semibold leading-tight text-foreground">{action.label}</span>
@@ -265,7 +265,7 @@ const HomeFeed = () => {
         ) : featured.length === 0 ? (
           <Card className="p-0">
             <EmptyState
-              icon={Sparkles}
+              icon={Star}
               title="No skills to show yet"
               description="New sessions will appear here as Gurus publish their skills."
               action={<Link to="/skills"><Button size="sm" variant="outline">Browse skills</Button></Link>}

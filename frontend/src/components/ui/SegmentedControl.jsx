@@ -26,7 +26,7 @@ const SegmentedControl = ({ options = [], value, onChange, className }) => (
           aria-selected={active}
           onClick={() => onChange?.(option.value)}
           className={cn(
-            "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             active
               ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:bg-card/70 hover:text-foreground"

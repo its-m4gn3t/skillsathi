@@ -16,7 +16,7 @@ const BrandedLoading = () => (
         alt="Skillsathi"
         className="h-14 w-14 rounded-2xl object-cover"
       />
-      <span className="pointer-events-none absolute inset-0 animate-ping rounded-[1.75rem] border border-primary/25" />
+      
     </div>
     <div className="space-y-1.5">
       <p className="font-display text-xl font-semibold tracking-tight text-foreground">

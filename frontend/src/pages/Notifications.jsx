@@ -188,7 +188,7 @@ const Notifications = () => {
             return (
               <Card key={item.id} className={`rounded-2xl p-4 ${isNew ? 'border-primary/30' : ''}`}>
                 <Link to={item.to} className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">

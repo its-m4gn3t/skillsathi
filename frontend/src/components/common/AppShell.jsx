@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
-  Sparkles,
   Sun,
   Users,
   Wallet,
@@ -35,7 +34,7 @@ const AppShell = () => {
 
   const menuItems = [
     { to: '/wallet', label: 'Wallet', detail: `${points.toLocaleString('en-IN')} pts`, icon: Wallet },
-    { to: '/pricing', label: 'Plans & pricing', icon: Sparkles },
+    { to: '/pricing', label: 'Plans & pricing', icon: Wallet },
     { to: '/notifications', label: 'Notifications', icon: Bell },
   ];
 
@@ -103,9 +102,7 @@ const AppShell = () => {
                 onClick={() => goTo(to)}
                 className="flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <ItemIcon className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <ItemIcon className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span className="flex-1">{label}</span>
                 {detail ? (
                   <span className="text-xs font-semibold text-muted-foreground">{detail}</span>
@@ -119,13 +116,11 @@ const AppShell = () => {
             onClick={() => toggleDarkMode?.()}
             className="flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-              {darkMode ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </span>
+            {darkMode ? (
+              <Sun className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            )}
             {darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           </button>
         </div>

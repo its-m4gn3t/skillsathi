@@ -23,7 +23,6 @@ import {
   Palette,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
   UserRound,
   Wallet,
@@ -95,7 +94,7 @@ const steps = [
     tip: 'Free sessions confirm right away. Paid ones confirm after payment.',
   },
   {
-    icon: Sparkles,
+    icon: Star,
     title: 'Learn, then share',
     description:
       'Meet online or in person, practise hand in hand, then leave a rating to help the next learner.',
@@ -232,7 +231,7 @@ const Home = () => {
               <Reveal>
                 <span className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-4 py-1.5 text-sm text-landing-muted">
                   <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-landing-accent opacity-60 motion-reduce:animate-none" />
+                    
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-landing-accent" />
                   </span>
                   Friendly Gurus near you, online and in person
@@ -283,7 +282,7 @@ const Home = () => {
                     onChange={(event) => setTerm(event.target.value)}
                     placeholder="What would you like to learn?"
                     aria-label="Search for a skill"
-                    className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-landing-ink outline-none placeholder:text-landing-muted/70"
+                    className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-landing-ink outline-none focus-visible:ring-2 focus-visible:ring-landing-accent placeholder:text-landing-muted/70"
                   />
                   <button type="submit" className={`${primaryButton} shrink-0 px-4 py-2.5 sm:px-5`}>
                     <span className="hidden sm:inline">Find a Guru</span>
@@ -295,7 +294,7 @@ const Home = () => {
 
               <Reveal delay={0.22}>
                 <div className="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-2 lg:mx-0 lg:justify-start">
-                  <span className="text-xs font-medium uppercase tracking-wide text-landing-muted">
+                  <span className="text-xs font-medium  text-landing-muted">
                     Popular:
                   </span>
                   {popularSearches.map((item) => (
@@ -346,7 +345,7 @@ const Home = () => {
                   </p>
                   <Link
                     to="/skills"
-                    className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-[#211a12] backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#211a12] backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     Explore skills
                     <ArrowUpRight className="h-4 w-4" />
@@ -407,7 +406,7 @@ const Home = () => {
       <section className="border-b border-landing-line bg-landing-surface">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-6 sm:py-20">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-bg px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-landing-accent">
+            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-bg px-3.5 py-1.5 text-xs font-semibold  text-landing-accent">
               <Compass className="h-4 w-4" />
               Start here
             </p>
@@ -529,7 +528,7 @@ const Home = () => {
       <section id="how-it-works" className="scroll-mt-24 border-b border-landing-line">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-6 sm:py-24">
           <Reveal className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-landing-accent">
+            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-3.5 py-1.5 text-xs font-semibold  text-landing-accent">
               <BookOpen className="h-4 w-4" />
               Full guidance
             </p>
@@ -686,7 +685,7 @@ const Home = () => {
       <section id="faq" className="scroll-mt-24 border-b border-landing-line">
         <div className="mx-auto max-w-3xl px-5 py-16 sm:px-6 sm:py-24">
           <Reveal className="text-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-landing-accent">
+            <p className="inline-flex items-center gap-2 rounded-full border border-landing-line bg-landing-surface px-3.5 py-1.5 text-xs font-semibold  text-landing-accent">
               <HelpCircle className="h-4 w-4" />
               Friendly help
             </p>

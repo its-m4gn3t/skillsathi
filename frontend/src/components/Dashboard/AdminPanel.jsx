@@ -1167,7 +1167,7 @@ const AdminPanel = () => {
 
           {!activeUser ? (
             <Card className="flex min-h-[420px] flex-col items-center justify-center gap-3 p-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="flex h-14 w-14 items-center justify-center text-primary">
                 <MessageCircle className="h-7 w-7" />
               </div>
               <h2 className="font-display text-xl font-semibold">Select a chat</h2>
@@ -1194,7 +1194,7 @@ const AdminPanel = () => {
               </div>
 
               <div className="border-b border-border bg-accent/40 p-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Load points</p>
+                <p className="mb-2 text-xs font-semibold  text-muted-foreground">Load points</p>
                 <div className="grid gap-2 sm:grid-cols-[130px_1fr_auto]">
                   <div className="space-y-1">
                     <Label htmlFor="support-points" className="text-xs">Points</Label>

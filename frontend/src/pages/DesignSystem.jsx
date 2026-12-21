@@ -50,7 +50,7 @@ const SectionTitle = ({ icon, title, description }) => {
   const Icon = SECTION_ICONS[icon] || Sparkles;
   return (
     <div className="mb-5 flex items-start gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <div>
@@ -76,7 +76,7 @@ const DesignSystem = () => {
       <PageHeader
         eyebrow="Foundations"
         title="Design system"
-        subtitle="Warm Bharat Editorial + Native App primitives. Cream paper, ink, marigold, forest green — tactile cards, rounded pills and calm motion."
+        subtitle="Warm Bharat Editorial + Native App primitives. Cream paper, ink, marigold, forest green. Tactile cards, rounded pills and calm motion."
         actions={<PointsChip points={248} />}
       />
 
@@ -110,7 +110,7 @@ const DesignSystem = () => {
         />
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card-paper rounded-3xl p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Eyebrow</p>
+            <p className="text-xs font-semibold  text-primary">Eyebrow</p>
             <h3 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight text-foreground">
               Learn locally. Teach proudly.
             </h3>

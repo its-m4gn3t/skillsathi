@@ -14,7 +14,7 @@ const BottomSheet = ({ open, onOpenChange, title, description, children, footer,
           className
         )}
       >
-        <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-border sm:hidden" />
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-8 shrink-0 rounded-full bg-border sm:hidden" />
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-3 sm:px-6 sm:pt-5">
           <div className="min-w-0 space-y-1">
             {title ? (
