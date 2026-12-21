@@ -257,6 +257,16 @@ const activateSubscription = async (payment) => {
     throw createError(404, 'Plan not found for this payment');
   }
 
+  // Idempotency: never activate the same paid payment twice.
+  const existing = await Subscription.findOne({ paymentId: payment._id });
+  if (existing && existing.status === 'active' && existing.expiresAt > new Date()) {
+    return {
+      subscription: existing,
+      plan,
+      wallet: await getOrCreateWallet(payment.user),
+    };
+  }
+
   const now = new Date();
   const expiresAt = computeExpiry(payment.billingInterval, now);
 
@@ -274,6 +284,19 @@ const activateSubscription = async (payment) => {
     expiresAt,
     paymentId: payment._id,
   });
+
+  try {
+    const { logAudit } = require('../utils/audit');
+    await logAudit({
+      actor: payment.user,
+      action: 'subscription.activated',
+      targetType: 'Subscription',
+      targetId: subscription._id,
+      meta: { planCode: payment.planCode, billingInterval: payment.billingInterval, paymentId: String(payment._id) },
+    });
+  } catch (auditError) {
+    console.error('Subscription audit failed:', auditError.message);
+  }
 
   const result = { subscription, plan };
 

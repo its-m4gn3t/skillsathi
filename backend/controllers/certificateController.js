@@ -117,6 +117,81 @@ exports.verifyCertificate = async (req, res, next) => {
   }
 };
 
+exports.downloadCertificate = async (req, res, next) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ message: 'Certificate id is required' });
+
+    const query = mongoose.isValidObjectId(id)
+      ? { _id: id }
+      : { $or: [{ credentialHash: id.toLowerCase() }, { verificationCode: id }] };
+
+    const cert = await Certificate.findOne(query)
+      .populate('shishya', 'name')
+      .populate('guru', 'name')
+      .populate('skill', 'title');
+    if (!cert) return res.status(404).json({ message: 'Certificate not found' });
+
+    const ownerId = cert.shishya && (cert.shishya._id || cert.shishya);
+    const isOwner = String(ownerId) === String(req.user._id);
+    if (!isOwner) {
+      return res.status(403).json({ message: 'You are not allowed to download this certificate', code: 'FORBIDDEN' });
+    }
+
+    const { assertPremiumAccess } = require('../services/premiumAccess');
+    await assertPremiumAccess(req.user._id);
+
+    await ensureHash(cert);
+    return res.json({
+      certificate: formatPublicCertificate(cert),
+      downloadUrl: cert.certificateUrl,
+      premium: true,
+    });
+  } catch (error) {
+    if (error && error.code === 'PREMIUM_REQUIRED') {
+      return res.status(403).json({
+        message: 'Premium membership is required to download certificates',
+        code: 'PREMIUM_REQUIRED',
+      });
+    }
+    next(error);
+  }
+};
+
+exports.previewCertificate = async (req, res, next) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ message: 'Certificate id is required' });
+
+    const query = mongoose.isValidObjectId(id)
+      ? { _id: id }
+      : { $or: [{ credentialHash: id.toLowerCase() }, { verificationCode: id }] };
+
+    const cert = await Certificate.findOne(query)
+      .populate('shishya', 'name')
+      .populate('guru', 'name')
+      .populate('skill', 'title');
+    if (!cert) return res.status(404).json({ message: 'Certificate not found' });
+
+    const ownerId = cert.shishya && (cert.shishya._id || cert.shishya);
+    if (String(ownerId) !== String(req.user._id)) {
+      return res.status(403).json({ message: 'You are not allowed to preview this certificate', code: 'FORBIDDEN' });
+    }
+
+    const { isPremiumActive } = require('../services/premiumAccess');
+    const premium = await isPremiumActive(req.user._id);
+    await ensureHash(cert);
+
+    return res.json({
+      certificate: formatPublicCertificate(cert),
+      premium,
+      canDownload: premium,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.getMyCertificates = async (req, res, next) => {
   try {
     const certs = await Certificate.find({ shishya: req.user._id })

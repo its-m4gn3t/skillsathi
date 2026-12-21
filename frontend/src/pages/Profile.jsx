@@ -6,10 +6,11 @@ import {
   Moon, Sun, Loader2, LocateFixed, CalendarDays, Coins, Award,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
+import api from '@/utils/api';
 import { useTheme } from '@/context/themeContext.jsx';
 import { updateMe, updateLocation } from '@/services/users';
 import { getMyBookings } from '@/services/bookings';
-import { getMyCertificates } from '@/services/certificates';
+import { getMyCertificates, downloadCertificate } from '@/services/certificates';
 import PageHeader from '@/components/ui/PageHeader';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Card } from '@/components/ui/Card';
@@ -40,6 +41,8 @@ const Profile = () => {
   const [locating, setLocating] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [certificates, setCertificates] = useState([]);
+  const [premium, setPremium] = useState(false);
+  const [downloading, setDownloading] = useState('');
 
   useEffect(() => {
     refreshUser();
@@ -49,7 +52,34 @@ const Profile = () => {
     getMyCertificates()
       .then((res) => setCertificates(Array.isArray(res?.items) ? res.items : []))
       .catch(() => setCertificates([]));
-  }, [refreshUser]);
+    if (user) {
+      api.get('/premium/status').then((res) => setPremium(Boolean(res?.data?.premium))).catch(() => {});
+    }
+  }, [refreshUser, user]);
+
+  const handleDownload = async (cert) => {
+    const id = cert.credentialHash || cert.verificationCode;
+    if (!id) return;
+    if (!premium) {
+      const previewId = cert.credentialHash || cert.verificationCode;
+      navigate(`/verify/${previewId}`);
+      return;
+    }
+    setDownloading(id);
+    try {
+      const res = await downloadCertificate(id);
+      if (res?.downloadUrl) window.open(res.downloadUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      if (err?.response?.data?.code === 'PREMIUM_REQUIRED') {
+        toast.error('Premium membership is required to download certificates.');
+        navigate('/premium');
+      } else {
+        toast.error(err?.response?.data?.message || 'Could not download certificate.');
+      }
+    } finally {
+      setDownloading('');
+    }
+  };
 
   const openEdit = () => {
     setForm({
@@ -155,6 +185,7 @@ const Profile = () => {
   const roleVariant = user.role === 'Admin' ? 'default' : user.role === 'Guru' ? 'success' : 'secondary';
   const quickLinks = [
     { to: '/wallet', label: 'Wallet', detail: `${Number(user.wallet?.balancePoints ?? 0).toLocaleString('en-IN')} pts`, icon: Wallet },
+    { to: '/premium', label: 'SkillSathi Premium', detail: premium ? 'Premium active' : 'Unlock certificate downloads', icon: Award },
     { to: '/pricing', label: 'Plans & pricing', detail: user.plan?.name || 'Starter plan', icon: Wallet },
     { to: '/notifications', label: 'Notifications', detail: 'Session and chat updates', icon: Bell },
   ];
@@ -228,24 +259,38 @@ const Profile = () => {
           </Card>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            {certificates.map((cert) => (
-              <Link
-                key={cert.credentialHash}
-                to={`/verify/${cert.credentialHash}`}
-                className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper transition hover:border-primary/40"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
-                  <Award className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{cert.skill?.title || 'Skillsathi certificate'}</span>
-                  <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                    Verified · Score {cert.score} · {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString('en-IN') : ''}
+            {certificates.map((cert) => {
+              const certId = cert.credentialHash || cert.verificationCode;
+              return (
+                <div
+                  key={certId}
+                  className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-paper"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
+                    <Award className="h-5 w-5" aria-hidden="true" />
                   </span>
-                </span>
-              </Link>
-            ))}
+                  <span className="min-w-0 flex-1">
+                    <Link to={`/verify/${cert.credentialHash}`} className="block truncate text-sm font-semibold hover:underline">
+                      {cert.skill?.title || 'Skillsathi certificate'}
+                    </Link>
+                    <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      Verified · Score {cert.score} · {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString('en-IN') : ''}
+                    </span>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Button size="sm" variant="outline" type="button" onClick={() => handleDownload(cert)} disabled={downloading === certId}>
+                        {downloading === certId ? 'Downloading...' : premium ? 'Download PDF' : 'Preview'}
+                      </Button>
+                      {!premium ? (
+                        <Link to="/premium" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">
+                          Upgrade to download
+                        </Link>
+                      ) : null}
+                    </div>
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

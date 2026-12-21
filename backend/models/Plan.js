@@ -14,6 +14,7 @@ const PlanSchema = new mongoose.Schema({
   commissionRate: { type: Number, min: 0, max: 1, default: null },
   features: { type: [String], default: [] },
   active: { type: Boolean, default: true },
+  isPremium: { type: Boolean, default: false },
   order: { type: Number, default: 0 },
   popular: { type: Boolean, default: false },
 }, { timestamps: true });

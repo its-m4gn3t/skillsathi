@@ -49,10 +49,14 @@ const getBillingMe = async (req, res) => {
       features: plan && Array.isArray(plan.features) ? plan.features : [],
     };
 
+    const { isPremiumActive } = require('../services/premiumAccess');
+    const premium = await isPremiumActive(userId);
+
     res.json({
       plan: plan
-        ? { code: plan.code, name: plan.name, expiresAt: subscription.expiresAt }
+        ? { code: plan.code, name: plan.name, expiresAt: subscription.expiresAt, isPremium: Boolean(plan.isPremium) }
         : null,
+      premium,
       subscription: subscription || null,
       wallet: { balancePoints: wallet.balancePoints },
       pricing: {

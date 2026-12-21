@@ -50,6 +50,27 @@ const DEFAULT_PLANS = [
     order: 2,
     popular: true,
   },
+  {
+    code: 'premium',
+    name: 'SkillSathi Premium',
+    audience: 'all',
+    priceMonthly: 417,
+    priceYearly: 5000,
+    includedPoints: 0,
+    commissionRate: null,
+    isPremium: true,
+    features: [
+      'Download all eligible certificate PDFs',
+      'Access certificates from different categories',
+      'Download achievement certificates',
+      'Premium achievement profile',
+      'Shareable verified certificate links',
+      'Certificate re-downloads',
+    ],
+    active: true,
+    order: 3,
+    popular: false,
+  },
 ];
 
 const getPlatformSettings = async () => {
