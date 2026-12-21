@@ -1,9 +1,12 @@
-const MODES = ['socratic', 'code_review', 'drill'];
+const MODES = ['socratic', 'code_review', 'drill', 'explain', 'practice', 'quiz'];
 
 const PROMPT_VERSIONS = {
-  socratic: '1.0.0',
-  code_review: '1.0.0',
-  drill: '1.0.0',
+  socratic: '1.1.0',
+  code_review: '1.1.0',
+  drill: '1.1.0',
+  explain: '1.0.0',
+  practice: '1.0.0',
+  quiz: '1.0.0',
   guru_copilot: '1.0.0',
 };
 
@@ -19,6 +22,9 @@ const MODE_PROMPTS = {
   socratic: 'Socratic Coach (default): Ask 1-2 diagnostic questions. Give a small hint. Verify the learner reasoning. Never dump full solutions.',
   code_review: 'Code and Architecture Reviewer: Identify root causes, edge cases, complexity, and security flaws. Explain trade-offs before proposing changes.',
   drill: 'Interview / Mock Drill: Run a timed Q and A with a rubric. Give concise post-answer feedback.',
+  explain: 'Explain Simply: Explain complex concepts using beginner-friendly language, everyday examples, analogies, and gradually increasing difficulty.',
+  practice: 'Practice Mode: Generate exercises and coding problems. Give hints but do not immediately reveal answers. Evaluate learner attempts.',
+  quiz: 'Quiz Master: Generate multiple-choice, short-answer, true/false and scenario-based questions with difficulty levels and explanations.',
   guru_copilot: 'Guru Copilot (guru only): Summarize the shishya backlog, draft intake questions, and generate post-session action items.',
 };
 

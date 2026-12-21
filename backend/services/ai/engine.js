@@ -20,8 +20,8 @@ const validateMessage = (payload) => {
   if (content.length > 4000) {
     throw createHttpError(413, 'MESSAGE_TOO_LONG', 'content must be 4000 characters or less');
   }
-  if (!['socratic', 'code_review', 'drill'].includes(mode)) {
-    throw createHttpError(400, 'INVALID_MODE', 'mode must be socratic, code_review or drill');
+  if (!['socratic', 'code_review', 'drill', 'explain', 'practice', 'quiz'].includes(mode)) {
+    throw createHttpError(400, 'INVALID_MODE', 'mode must be socratic, code_review, drill, explain, practice or quiz');
   }
   if (sessionId !== undefined && !/^[A-Za-z0-9-]{8,64}$/.test(sessionId)) {
     throw createHttpError(400, 'INVALID_SESSION_ID', 'sessionId is invalid');

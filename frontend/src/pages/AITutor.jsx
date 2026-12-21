@@ -20,6 +20,9 @@ const MODES = [
   { value: 'socratic', label: 'Socratic' },
   { value: 'code_review', label: 'Code review' },
   { value: 'drill', label: 'Drill' },
+  { value: 'explain', label: 'Explain' },
+  { value: 'practice', label: 'Practice' },
+  { value: 'quiz', label: 'Quiz' },
 ];
 
 const AITutor = () => {
