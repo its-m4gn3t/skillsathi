@@ -18,6 +18,8 @@ import Navbar from './Navbar';
 import MobileAppBar from './MobileAppBar';
 import BottomTabBar from './BottomTabBar';
 import CallOverlay from '@/components/Calls/CallOverlay';
+import NotificationOverlay from './NotificationOverlay';
+import AttendanceBadge from './AttendanceBadge';
 
 const AppShell = () => {
   const user = useAuthStore((state) => state.user);
@@ -78,6 +80,11 @@ const AppShell = () => {
 
       <BottomTabBar />
       <CallOverlay />
+
+      <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2 md:bottom-6 md:right-6">
+        <NotificationOverlay />
+        <AttendanceBadge />
+      </div>
 
       <BottomSheet
         open={menuOpen}

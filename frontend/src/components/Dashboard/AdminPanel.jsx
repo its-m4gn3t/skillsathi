@@ -4,7 +4,7 @@ import {
   Users, BookOpen, CalendarDays, IndianRupee, Coins, ShieldCheck, Star,
   Search, RefreshCw, Loader2, Coins as PointsIcon, Settings as SettingsIcon,
   ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon, Eye, Trash2,
-  UserPlus, GraduationCap, Presentation,   MessagesSquare, MessageCircle, Send, MessageSquare,
+  UserPlus, GraduationCap, Presentation,   MessagesSquare, MessageCircle, Send, MessageSquare, Bell,
 } from 'lucide-react';
 import {
   getStats, getUsers, createUser, getUserDetails, updateUser, deleteUser,
@@ -47,6 +47,7 @@ const TABS = [
   { value: 'qa', label: 'Q&A' },
   { value: 'topup', label: 'Top-up' },
   { value: 'mint', label: 'Mint' },
+  { value: 'notify', label: 'Notify' },
   { value: 'audit', label: 'Audit' },
 ];
 
@@ -220,6 +221,8 @@ const AdminPanel = () => {
   const [topupLoading, setTopupLoading] = useState(false);
   const [mintForm, setMintForm] = useState({ userId: '', points: '', reason: '' });
   const [mintLoading, setMintLoading] = useState(false);
+  const [notifyForm, setNotifyForm] = useState({ title: '', body: '', targetUserId: '' });
+  const [notifyLoading, setNotifyLoading] = useState(false);
   const panelRef = useRef(null);
 
   const loadStats = useCallback(async () => {
@@ -771,6 +774,25 @@ const AdminPanel = () => {
     }
   };
 
+  const submitNotify = async () => {
+    const title = notifyForm.title.trim();
+    if (!title) { toast.error('Title is required.'); return; }
+    setNotifyLoading(true);
+    try {
+      await api.post('/notifications', {
+        title,
+        body: notifyForm.body.trim(),
+        targetUserId: notifyForm.targetUserId.trim() || undefined,
+      });
+      toast.success('Notification sent.');
+      setNotifyForm({ title: '', body: '', targetUserId: '' });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not send notification.');
+    } finally {
+      setNotifyLoading(false);
+    }
+  };
+
   const submitMint = async () => {
     const userId = mintForm.userId.trim();
     const points = Number(mintForm.points);
@@ -813,6 +835,35 @@ const AdminPanel = () => {
           <Button onClick={submitTopup} disabled={topupLoading}>
             {topupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Credit points
           </Button>
+        </div>
+      </Card>
+    </div>
+  );
+
+  const renderNotify = () => (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-semibold tracking-tight">Send notification</h2>
+      </div>
+      <Card className="p-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="notify-title">Title</Label>
+            <Input id="notify-title" value={notifyForm.title} onChange={(e) => setNotifyForm((p) => ({ ...p, title: e.target.value }))} placeholder="New update" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="notify-body">Body</Label>
+            <Input id="notify-body" value={notifyForm.body} onChange={(e) => setNotifyForm((p) => ({ ...p, body: e.target.value }))} placeholder="Details..." />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="notify-target">Target user ID (optional, leave empty for all)</Label>
+            <Input id="notify-target" value={notifyForm.targetUserId} onChange={(e) => setNotifyForm((p) => ({ ...p, targetUserId: e.target.value }))} placeholder="User ID" />
+          </div>
+          <div className="mt-4">
+            <Button onClick={submitNotify} disabled={notifyLoading}>
+              {notifyLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />} Send
+            </Button>
+          </div>
         </div>
       </Card>
     </div>
@@ -1665,6 +1716,7 @@ const AdminPanel = () => {
       {tab === 'qa' && renderQa()}
       {tab === 'topup' && renderTopup()}
       {tab === 'mint' && renderMint()}
+      {tab === 'notify' && renderNotify()}
       {tab === 'audit' && renderAudit()}
         </div>
       </div>
