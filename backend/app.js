@@ -27,6 +27,7 @@ const transferRoutes = require('./routes/transferRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const learningProfileRoutes = require('./routes/learningProfileRoutes');
+const learningPlanRoutes = require('./routes/learningPlanRoutes');
 const { webhookHandler } = require('./controllers/paymentController');
 
 const app = express();
@@ -80,6 +81,7 @@ app.use('/api/transfer', transferRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/ai/learning-profile', learningProfileRoutes);
+app.use('/api/ai/learning-plans', learningPlanRoutes);
 app.use(errorHandler);
 
 module.exports = app;

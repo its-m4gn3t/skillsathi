@@ -34,6 +34,9 @@ const AITutor = () => {
   const [sending, setSending] = useState(false);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [planGenerating, setPlanGenerating] = useState(false);
   const [profileForm, setProfileForm] = useState({ goal: '', skillLevel: 'beginner', reason: '', dailyStudyMinutes: 30, preferredLanguage: 'en', explanationStyle: 'simple' });
   const [profileSaving, setProfileSaving] = useState(false);
   const endRef = useRef(null);
@@ -138,7 +141,33 @@ const AITutor = () => {
 
   React.useEffect(() => {
     loadProfile();
+    loadPlans();
   }, []);
+
+  const loadPlans = async () => {
+    setPlanLoading(true);
+    try {
+      const res = await api.get('/ai/learning-plans');
+      setPlans(Array.isArray(res.data?.plans) ? res.data.plans : []);
+    } catch {
+      // silent
+    } finally {
+      setPlanLoading(false);
+    }
+  };
+
+  const generatePlan = async () => {
+    setPlanGenerating(true);
+    try {
+      await api.post('/ai/learning-plans/generate', { totalDays: 30 });
+      await loadPlans();
+      toast.success('Learning plan generated.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not generate plan.');
+    } finally {
+      setPlanGenerating(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -224,6 +253,37 @@ const AITutor = () => {
           </div>
         </Card>
       )}
+
+      <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-semibold">Learning plans</h3>
+          <Button type="button" size="sm" onClick={generatePlan} disabled={planGenerating}>
+            {planGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Generate plan'}
+          </Button>
+        </div>
+        {planLoading ? (
+          <p className="text-xs text-muted-foreground">Loading plans...</p>
+        ) : plans.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No plans yet. Click generate to create one.</p>
+        ) : (
+          <div className="space-y-3">
+            {plans.map((plan) => (
+              <div key={plan._id} className="rounded-lg border border-border p-3">
+                <p className="font-semibold text-sm">{plan.title}</p>
+                <p className="text-xs text-muted-foreground mb-2">{plan.totalDays} days — {plan.status}</p>
+                <ul className="space-y-1">
+                  {plan.milestones?.map((m, i) => (
+                    <li key={i} className="text-xs flex items-center gap-2">
+                      <span className={`h-2 w-2 rounded-full ${m.completed ? 'bg-green-500' : 'bg-gray-300'}`} />
+                      {m.title} ({m.days} days)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <Card className="space-y-2 p-4 text-sm">
         <div className="flex flex-wrap items-center gap-2">
