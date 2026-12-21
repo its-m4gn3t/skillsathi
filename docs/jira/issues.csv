@@ -1,0 +1,31 @@
+id,title,status,epic
+SKS-001,Repository audit,DONE,E01
+SKS-002,CI/CD pipeline,DONE,E01
+SKS-010,Auth endpoints,DONE,E02
+SKS-011,RBAC middleware,DONE,E02
+SKS-012,UID generation,DONE,E02
+SKS-030,Wallet ledger,DONE,E04
+SKS-031,Top-up by UID,DONE,E04
+SKS-032,User-to-teacher transfer,DONE,E04
+SKS-033,SuperAdmin mint,DONE,E04
+SKS-060,AI engine,DONE,E07
+SKS-070,Learning profile,DONE,E08
+SKS-080,Learning planner,DONE,E09
+SKS-090,Teaching modes,DONE,E10
+SKS-091,Quiz engine,DONE,E10
+SKS-100,Learning memory,DONE,E11
+SKS-101,Knowledge base RAG,DONE,E11
+SKS-110,Guru recommendations,DONE,E12
+SKS-130,Admin dashboard,DONE,E14
+SKS-131,Top-up by UID,DONE,E14
+SKS-132,Mint points,DONE,E14
+SKS-133,Notifications,DONE,E14
+SKS-134,KYC verification,DONE,E14
+SKS-135,Contract signing,DONE,E14
+SKS-140,PWA manifest,DONE,E15
+SKS-150,VAPT assessment,BLOCKED,E16
+SKS-160,Backend tests,DONE,E17
+SKS-163,GitHub Actions,DONE,E17
+SKS-170,Developer approval,APPROVAL PENDING,E18
+SKS-171,Security approval,APPROVAL PENDING,E18
+SKS-172,VPS deployment,BLOCKED,E18
