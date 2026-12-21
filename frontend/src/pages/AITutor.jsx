@@ -39,6 +39,8 @@ const AITutor = () => {
   const [profile, setProfile] = useState(null);
   const [plans, setPlans] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
+  const [knowledgeDocs, setKnowledgeDocs] = useState([]);
+  const [knowledgeGenerating, setKnowledgeGenerating] = useState(false);
   const [memory, setMemory] = useState(null);
   const [quizGenerating, setQuizGenerating] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
@@ -150,7 +152,30 @@ const AITutor = () => {
     loadPlans();
     loadQuizzes();
     loadMemory();
+    loadKnowledge();
   }, []);
+
+  const loadKnowledge = async () => {
+    try {
+      const res = await api.get('/ai/knowledge');
+      setKnowledgeDocs(Array.isArray(res.data?.documents) ? res.data.documents : []);
+    } catch {
+      // silent
+    }
+  };
+
+  const uploadKnowledge = async () => {
+    setKnowledgeGenerating(true);
+    try {
+      await api.post('/ai/knowledge', { title: profileForm?.goal || 'My Learning', content: profileForm?.goal || '' });
+      toast.success('Knowledge uploaded.');
+      await loadKnowledge();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not upload knowledge.');
+    } finally {
+      setKnowledgeGenerating(false);
+    }
+  };
 
   const loadMemory = async () => {
     try {
@@ -373,6 +398,24 @@ const AITutor = () => {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">Memory is disabled. Enable to let the AI remember your learning context.</p>
+        )}
+      </Card>
+
+      <Card className="p-4 mb-3 rounded-xl border border-border bg-card text-sm">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-semibold">Knowledge base</h3>
+          <Button type="button" size="sm" onClick={uploadKnowledge} disabled={knowledgeGenerating}>
+            {knowledgeGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : 'Upload doc'}
+          </Button>
+        </div>
+        {knowledgeDocs.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No documents yet. Upload learning materials to enhance AI answers.</p>
+        ) : (
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {knowledgeDocs.map((d) => (
+              <li key={d._id}>{d.title}</li>
+            ))}
+          </ul>
         )}
       </Card>
 

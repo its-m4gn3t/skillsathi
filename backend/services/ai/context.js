@@ -28,12 +28,36 @@ const getLearningMemory = async (userId) => {
   }
 };
 
+const searchKnowledge = async (userId, query) => {
+  try {
+    const KnowledgeDocument = require('../../models/KnowledgeDocument');
+    if (!query) return [];
+    const q = query.toLowerCase();
+    const docs = await KnowledgeDocument.find({
+      $or: [{ uploadedBy: userId }, { isPublic: true }],
+    }).lean();
+    const results = [];
+    for (const doc of docs) {
+      for (const chunk of doc.chunks || []) {
+        if (chunk.toLowerCase().includes(q)) {
+          results.push({ title: doc.title, snippet: chunk.slice(0, 150) });
+        }
+      }
+    }
+    return results.slice(0, 3);
+  } catch (err) {
+    return [];
+  }
+};
+
 const buildContext = async ({ user, mode, messages, partnerId }) => {
   const safeMessages = redact(messages).map((message) => ({ role: message.role, content: message.content }));
   const window = safeMessages.slice(-WINDOW_SIZE);
   const curriculum = await getPartnerCurriculum(partnerId);
   const profile = await getLearningProfile(user._id);
   const memory = await getLearningMemory(user._id);
+  const lastUserMsg = messages.filter((m) => m.role === 'user').pop();
+  const knowledge = await searchKnowledge(user._id, lastUserMsg?.content || '');
   return {
     systemPolicy: SYSTEM_POLICY_LAYER,
     promptVersion: PROMPT_VERSIONS[mode] || '1.0.0',
@@ -59,6 +83,7 @@ const buildContext = async ({ user, mode, messages, partnerId }) => {
       strongAreas: memory.strongAreas,
       currentRoadmap: memory.currentRoadmap,
     } : null,
+    knowledgeResults: knowledge,
   };
 };
 
