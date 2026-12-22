@@ -7,7 +7,7 @@ const { buildContext } = require('./context');
 const providerModule = require('./provider');
 const generateText = (...args) => providerModule.generateText(...args);
 
-const { TEXT_TURN_POINTS } = require('./constants');
+const { TEXT_TURN_POINTS, PROMPT_VERSIONS } = require('./constants');
 
 const validateMessage = (payload) => {
   if (!payload || typeof payload !== 'object') {
@@ -45,27 +45,33 @@ const lockMentorship = async (user, session) => {
 };
 
 const buildConversationMessages = (session, content) => [
-  { role: 'user', content },
   ...(session && session.turns ? session.turns.slice(-6) : []),
+  { role: 'user', content },
 ];
 
 const runTurn = async ({ user, payload, idempotencyKey }) => {
   const { content, mode, sessionId } = validateMessage(payload);
   const key = idempotencyKey || crypto.randomUUID();
 
-  const session = sessionId ? await AITutorSession.findById(sessionId).lean() : null;
+  const mentorPromise = lockMentorship(user)
+    .then((mentor) => ({ ok: true, mentor }))
+    .catch((error) => ({ ok: false, error }));
+
+  const [session, existing, wallet, mentorResult] = await Promise.all([
+    sessionId ? AITutorSession.findById(sessionId).lean() : Promise.resolve(null),
+    PointTransaction.findOne({ user: user._id, idempotencyKey: key }).lean(),
+    getOrCreateWallet(user._id),
+    mentorPromise,
+  ]);
+
   if (sessionId && !session) throw createHttpError(404, 'SESSION_NOT_FOUND', 'Session not found');
+  if (session && session.user.toString() !== user._id.toString()) {
+    throw createHttpError(403, 'POLICY_DENIED', 'Session not found for this user');
+  }
+  if (!mentorResult.ok) throw mentorResult.error;
+  const mentor = mentorResult.mentor;
 
-  const mentor = await lockMentorship(user, session);
-
-  const existing = await PointTransaction.findOne({ user: user._id, idempotencyKey: key });
   if (existing) {
-    const context = await buildContext({
-      user,
-      mode,
-      messages: buildConversationMessages(session, content),
-      partnerId: mentor.guru,
-    });
     const lastTurn = session && session.turns && session.turns.length ? session.turns[session.turns.length - 1] : null;
     return {
       sessionId: session ? session._id : existing.refId,
@@ -80,15 +86,14 @@ const runTurn = async ({ user, payload, idempotencyKey }) => {
         originalPointsCharged: existing.points < 0 ? -existing.points : 0,
       },
       context: {
-        promptVersion: context.promptVersion,
-        role: context.relationship.role,
-        tier: context.relationship.tier,
+        promptVersion: PROMPT_VERSIONS[mode] || '1.0.0',
+        role: user.role,
+        tier: user.tier,
       },
       duplicate: true,
     };
   }
 
-  const wallet = await getOrCreateWallet(user._id);
   if (wallet.balancePoints < TEXT_TURN_POINTS) {
     throw createHttpError(402, 'INSUFFICIENT_POINTS', 'Not enough points for a tutor turn');
   }
@@ -130,23 +135,7 @@ const runTurn = async ({ user, payload, idempotencyKey }) => {
     throw Object.assign(error, { refundTransactionId: `${key}-refund` });
   }
   const latencyMs = Date.now() - startedAt;
-
-  await PointTransaction.create({
-    user: user._id,
-    type: 'ai_charge',
-    points: -TEXT_TURN_POINTS,
-    balanceAfter: wallet.balancePoints - TEXT_TURN_POINTS,
-    description: 'AI tutor turn',
-    refType: 'ai_session',
-    refId: (session && session._id) ? String(session._id) : (sessionId || null),
-    idempotencyKey: key,
-  });
-
-  const updatedWallet = await Wallet.findOneAndUpdate(
-    { user: user._id },
-    { $inc: { balancePoints: -TEXT_TURN_POINTS } },
-    { new: true }
-  );
+  const balanceAfter = wallet.balancePoints - TEXT_TURN_POINTS;
 
   const turns = [...(session && session.turns ? session.turns : []), { role: 'user', content }, { role: 'tutor', content: upstream.text }];
   const takeaways = (session && session.summary && session.summary.takeaways)
@@ -159,19 +148,38 @@ const runTurn = async ({ user, payload, idempotencyKey }) => {
     nextDrill: 'Explain your next step in one sentence.',
   };
 
-  const savedSession = session
-    ? await AITutorSession.findByIdAndUpdate(
+  const sessionPromise = session
+    ? AITutorSession.findByIdAndUpdate(
       session._id,
       { $set: { turns: turns.slice(-24), summary } },
       { new: true }
     ).lean()
-    : await AITutorSession.create({
+    : AITutorSession.create({
       user: user._id,
       mode,
       status: 'active',
       turns: turns.slice(-24),
       summary,
     }).then((created) => created.toObject());
+
+  const [, updatedWallet, savedSession] = await Promise.all([
+    PointTransaction.create({
+      user: user._id,
+      type: 'ai_charge',
+      points: -TEXT_TURN_POINTS,
+      balanceAfter,
+      description: 'AI tutor turn',
+      refType: 'ai_session',
+      refId: (session && session._id) ? String(session._id) : (sessionId || null),
+      idempotencyKey: key,
+    }),
+    Wallet.findOneAndUpdate(
+      { user: user._id },
+      { $inc: { balancePoints: -TEXT_TURN_POINTS } },
+      { new: true }
+    ).lean(),
+    sessionPromise,
+  ]);
 
   return {
     sessionId: savedSession._id,
@@ -216,6 +224,7 @@ const generateGuruDraft = async (user, { text, mentorId } = {}) => {
     mode: 'guru_copilot',
     messages: safeText ? [{ role: 'user', content: safeText }] : [],
     partnerId: mentorId || null,
+    compact: true,
   });
   const prompt = [
     '[MODE] You are Guru Copilot. Draft intake questions before approving a mentorship.',

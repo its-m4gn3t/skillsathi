@@ -4,6 +4,8 @@ import {
   Bell, CalendarDays, MessageSquare, Wallet, Check, ChevronRight,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
+import api from '@/utils/api';
+import { emitNotificationsUpdated } from '@/hooks/useUnreadNotifications';
 import { getMyBookings } from '@/services/bookings';
 import { getThreads } from '@/services/messages';
 import PageHeader from '@/components/ui/PageHeader';
@@ -21,6 +23,7 @@ const Notifications = () => {
   const [tab, setTab] = useState('all');
   const [bookings, setBookings] = useState([]);
   const [threads, setThreads] = useState([]);
+  const [serverNotifs, setServerNotifs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [readAt, setReadAt] = useState(() => {
     try { return localStorage.getItem(READ_KEY) || ''; } catch { return ''; }
@@ -33,10 +36,12 @@ const Notifications = () => {
     Promise.all([
       getMyBookings().catch(() => ({ bookings: [] })),
       getThreads().catch(() => ({ threads: [] })),
-    ]).then(([bookingData, threadData]) => {
+      api.get('/notifications').catch(() => ({ data: { items: [] } })),
+    ]).then(([bookingData, threadData, notifRes]) => {
       if (!active) return;
       setBookings(Array.isArray(bookingData?.bookings) ? bookingData.bookings : []);
       setThreads(Array.isArray(threadData?.threads) ? threadData.threads : []);
+      setServerNotifs(Array.isArray(notifRes?.data?.items) ? notifRes.data.items : []);
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -131,15 +136,43 @@ const Notifications = () => {
       });
     }
 
+    serverNotifs.forEach((note) => {
+      list.push({
+        id: `notif-${note._id}`,
+        notifId: note._id,
+        type: 'updates',
+        icon: Bell,
+        title: note.title,
+        description: note.body || '',
+        createdAt: note.createdAt,
+        to: note.link || null,
+        serverRead: Boolean(note.read),
+      });
+    });
+
     return list
       .filter((item) => tab === 'all' || item.type === tab)
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  }, [bookings, threads, tab, user]);
+  }, [bookings, threads, serverNotifs, tab, user]);
 
-  const markAllRead = () => {
+  const markServerRead = (item) => {
+    if (!item.notifId || item.serverRead) return;
+    setServerNotifs((prev) => prev.map((note) => (note._id === item.notifId ? { ...note, read: true } : note)));
+    api.patch(`/notifications/${item.notifId}/read`)
+      .then(() => emitNotificationsUpdated())
+      .catch(() => {});
+  };
+
+  const markAllRead = async () => {
     const now = new Date().toISOString();
     try { localStorage.setItem(READ_KEY, now); } catch { /* ignore */ }
     setReadAt(now);
+    try {
+      await api.patch('/notifications/read-all');
+      emitNotificationsUpdated();
+    } catch {
+      // The local read marker still applies for this view.
+    }
     refreshUser();
   };
 
@@ -163,6 +196,7 @@ const Notifications = () => {
           { value: 'all', label: 'All' },
           { value: 'sessions', label: 'Sessions' },
           { value: 'messages', label: 'Messages' },
+          { value: 'updates', label: 'Updates' },
         ]}
       />
 
@@ -184,25 +218,38 @@ const Notifications = () => {
         <div className="space-y-3">
           {items.map((item) => {
             const Icon = item.icon;
-            const isNew = !readAt || new Date(item.createdAt || 0).getTime() > new Date(readAt).getTime();
+            const isNew = item.notifId
+              ? !item.serverRead
+              : (!readAt || new Date(item.createdAt || 0).getTime() > new Date(readAt).getTime());
+            const body = (
+              <>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-semibold">{item.title}</span>
+                    {isNew && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                  </span>
+                  {item.description ? (
+                    <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">{item.description}</span>
+                  ) : null}
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    {item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
+                  </span>
+                </span>
+                {item.to ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" /> : null}
+              </>
+            );
             return (
               <Card key={item.id} className={`rounded-2xl p-4 ${isNew ? 'border-primary/30' : ''}`}>
-                <Link to={item.to} className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-primary">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold">{item.title}</span>
-                      {isNew && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
-                    </span>
-                    <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">{item.description}</span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">
-                      {item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
-                    </span>
-                  </span>
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
-                </Link>
+                {item.to ? (
+                  <Link to={item.to} onClick={() => markServerRead(item)} className="flex items-start gap-3">
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="flex items-start gap-3">{body}</div>
+                )}
               </Card>
             );
           })}

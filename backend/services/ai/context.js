@@ -2,6 +2,8 @@ const { SYSTEM_POLICY_LAYER, MODE_PROMPTS, PROMPT_VERSIONS } = require('./consta
 const { redact } = require('./redact');
 
 const WINDOW_SIZE = 6;
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_KNOWLEDGE_RESULTS = 3;
 
 const getPartnerCurriculum = async (partnerId) => {
   if (!partnerId) return { skillCount: 0, skillTitles: [] };
@@ -30,34 +32,43 @@ const getLearningMemory = async (userId) => {
 
 const searchKnowledge = async (userId, query) => {
   try {
-    const KnowledgeDocument = require('../../models/KnowledgeDocument');
     if (!query) return [];
-    const q = query.toLowerCase();
+    const KnowledgeDocument = require('../../models/KnowledgeDocument');
+    const q = query.toLowerCase().slice(0, 200);
     const docs = await KnowledgeDocument.find({
       $or: [{ uploadedBy: userId }, { isPublic: true }],
-    }).lean();
+    }).select('title chunks').limit(50).lean();
     const results = [];
     for (const doc of docs) {
       for (const chunk of doc.chunks || []) {
         if (chunk.toLowerCase().includes(q)) {
           results.push({ title: doc.title, snippet: chunk.slice(0, 150) });
+          if (results.length >= MAX_KNOWLEDGE_RESULTS) return results;
         }
       }
     }
-    return results.slice(0, 3);
+    return results;
   } catch (err) {
     return [];
   }
 };
 
-const buildContext = async ({ user, mode, messages, partnerId }) => {
-  const safeMessages = redact(messages).map((message) => ({ role: message.role, content: message.content }));
+const buildContext = async ({ user, mode, messages, partnerId, compact = false }) => {
+  const safeMessages = redact(messages)
+    .map((message) => ({
+      role: message.role,
+      content: typeof message.content === 'string' ? message.content.slice(0, MAX_MESSAGE_CHARS) : '',
+    }))
+    .filter((message) => message.content);
   const window = safeMessages.slice(-WINDOW_SIZE);
-  const curriculum = await getPartnerCurriculum(partnerId);
-  const profile = await getLearningProfile(user._id);
-  const memory = await getLearningMemory(user._id);
-  const lastUserMsg = messages.filter((m) => m.role === 'user').pop();
-  const knowledge = await searchKnowledge(user._id, lastUserMsg?.content || '');
+  const lastUserMsg = [...safeMessages].reverse().find((m) => m.role === 'user');
+  const needsLearnerContext = !compact && mode !== 'guru_copilot';
+  const [curriculum, profile, memory, knowledge] = await Promise.all([
+    getPartnerCurriculum(partnerId),
+    needsLearnerContext ? getLearningProfile(user._id) : Promise.resolve(null),
+    needsLearnerContext ? getLearningMemory(user._id) : Promise.resolve(null),
+    needsLearnerContext ? searchKnowledge(user._id, lastUserMsg?.content || '') : Promise.resolve([]),
+  ]);
   return {
     systemPolicy: SYSTEM_POLICY_LAYER,
     promptVersion: PROMPT_VERSIONS[mode] || '1.0.0',

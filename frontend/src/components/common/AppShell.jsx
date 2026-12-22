@@ -81,7 +81,9 @@ const AppShell = () => {
       <CallOverlay />
 
       <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2 md:bottom-6 md:right-6">
-        <NotificationOverlay />
+        <div className="hidden md:block">
+          <NotificationOverlay />
+        </div>
         <AttendanceBadge />
       </div>
 

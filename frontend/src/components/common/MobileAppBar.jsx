@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
+import useUnreadNotifications from '@/hooks/useUnreadNotifications';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 import PointsChip from '@/components/ui/PointsChip';
 
@@ -35,7 +36,7 @@ const getPageTitle = (pathname, user) => {
   ) {
     return 'Workshops';
   }
-  if (pathname.startsWith('/admin')) return 'Admin console';
+  if (pathname.startsWith('/admin')) return 'Admin';
   if (pathname.startsWith('/booking')) return 'Book a session';
   if (pathname.startsWith('/gurus')) return 'Guru';
   if (pathname.startsWith('/unauthorized')) return 'Access';
@@ -48,6 +49,7 @@ const MobileAppBar = ({ onOpenMenu }) => {
   const navigate = useNavigate();
   const title = getPageTitle(location.pathname, user);
   const points = Number(user?.wallet?.balancePoints ?? 0);
+  const unreadCount = useUnreadNotifications(user?._id);
 
   return (
     <header className="safe-top sticky top-0 z-40 w-full border-b border-border/70 bg-background/90 backdrop-blur-md md:hidden">
@@ -71,14 +73,15 @@ const MobileAppBar = ({ onOpenMenu }) => {
           <div className="flex shrink-0 items-center gap-0.5">
             <Link
               to="/notifications"
-              aria-label="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
               <Bell className="h-[21px] w-[21px]" aria-hidden="true" />
-              <span
-                aria-hidden="true"
-                className="absolute right-3 top-3 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
-              />
+              {unreadCount > 0 ? (
+                <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              ) : null}
             </Link>
 
             <PointsChip

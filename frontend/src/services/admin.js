@@ -24,3 +24,9 @@ export const updatePlan = (id, payload) => api.put(`/admin/plans/${id}`, payload
 export const getAuditLogs = (params) => get('/admin/audit-logs', { params });
 export const getSettings = () => get('/admin/settings');
 export const updateSettings = (payload) => api.put('/admin/settings', payload).then((res) => res.data);
+export const getPremiumSubscribers = (params) => get('/premium/subscribers', { params });
+export const getPremiumPlan = () => get('/premium/plan');
+export const getPremiumHistory = (userId) => get(`/premium/history/${userId}`);
+export const grantPremium = (payload) => api.post('/premium/grant', payload).then((res) => res.data);
+export const revokePremium = (userId, payload) => api.post(`/premium/revoke/${userId}`, payload).then((res) => res.data);
+export const updatePremiumPrice = (payload) => api.put('/premium/price', payload).then((res) => res.data);

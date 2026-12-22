@@ -75,7 +75,7 @@ const PROVIDER_MODELS = {
 };
 
 const generateText = async ({ prompt, mode, sessionId, provider, timeoutMs = 15000 }) => {
-  const resolvedProvider = provider || 'mock';
+  const resolvedProvider = provider || process.env.AI_PROVIDER || 'mock';
   const model = PROVIDER_MODELS[resolvedProvider];
   if (resolvedProvider === 'mock') return callMock({ prompt, model });
 

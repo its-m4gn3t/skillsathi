@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
+import useUnreadNotifications from '@/hooks/useUnreadNotifications';
 import { useTheme } from '@/context/themeContext.jsx';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -72,6 +73,7 @@ const Navbar = ({ variant = 'public' }) => {
 
   const points = Number(user?.wallet?.balancePoints ?? 0);
   const role = user?.role;
+  const unreadCount = useUnreadNotifications(user?._id);
 
   let appLinks = [
     { to: '/home', label: 'Home', end: true },
@@ -244,14 +246,15 @@ const Navbar = ({ variant = 'public' }) => {
             {user && (
               <Link
                 to="/notifications"
-                aria-label="Notifications"
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
               >
-                <Bell className="h-5 w-5" />
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
-                />
+                <Bell className="h-5 w-5" aria-hidden="true" />
+                {unreadCount > 0 ? (
+                  <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                ) : null}
               </Link>
             )}
             {user && (
@@ -416,9 +419,14 @@ const Navbar = ({ variant = 'public' }) => {
                     <Link
                       to="/notifications"
                       onClick={() => setMobileOpen(false)}
-                      className="rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-landing-line bg-landing-surface px-4 py-3 text-sm font-medium text-landing-ink transition hover:border-landing-accent/50"
                     >
                       Notifications
+                      {unreadCount > 0 ? (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      ) : null}
                     </Link>
                     {role === 'Guru' && (
                       <Link

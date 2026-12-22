@@ -5,6 +5,7 @@ import {
   Search, RefreshCw, Loader2, Coins as PointsIcon, Settings as SettingsIcon,
   ScrollText, CreditCard, Pencil, Plus, Wallet as WalletIcon, Eye, Trash2,
   UserPlus, GraduationCap, Presentation,   MessagesSquare, MessageCircle, Send, MessageSquare, Bell,
+  LayoutDashboard, Crown, TrendingUp, ExternalLink, History, Ban, Gift, ArrowRight,
 } from 'lucide-react';
 import {
   getStats, getUsers, createUser, getUserDetails, updateUser, deleteUser,
@@ -13,10 +14,10 @@ import {
   getAuditLogs, getSettings, updateSettings,
   getSupportThreads, getSupportThread, sendSupportReply as postSupportReply,
   loadSupportPoints,
+  getPremiumSubscribers, getPremiumPlan, getPremiumHistory,
+  grantPremium, revokePremium, updatePremiumPrice,
 } from '@/services/admin';
 import { getQaSubmissions } from '@/services/community';
-import PageHeader from '@/components/ui/PageHeader';
-import StatCard from '@/components/ui/StatCard';
 import EmptyState from '@/components/ui/EmptyState';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Card } from '@/components/ui/Card';
@@ -35,27 +36,77 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
 
-const TABS = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'users', label: 'Users' },
-  { value: 'support', label: 'Top-up chat' },
-  { value: 'skills', label: 'Skills' },
-  { value: 'bookings', label: 'Sessions' },
-  { value: 'payments', label: 'Payments' },
-  { value: 'plans', label: 'Plans' },
-  { value: 'settings', label: 'Settings' },
-  { value: 'qa', label: 'Q&A' },
-  { value: 'topup', label: 'Top-up' },
-  { value: 'mint', label: 'Mint' },
-  { value: 'notify', label: 'Notify' },
-  { value: 'audit', label: 'Audit' },
+const TAB_GROUPS = [
+  {
+    label: 'General',
+    items: [
+      { value: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Platform pulse, revenue and recent activity.' },
+    ],
+  },
+  {
+    label: 'People',
+    items: [
+      { value: 'users', label: 'Users', icon: Users, description: 'Search, edit, verify and manage accounts.' },
+      { value: 'support', label: 'Top-up chat', icon: MessageCircle, description: 'Reply to users and load wallet points.' },
+      { value: 'topup', label: 'Top-up by UID', icon: Plus, description: 'Credit points to a UID after a cash payment.' },
+      { value: 'mint', label: 'Mint', icon: Coins, description: 'Mint coins to a user account.' },
+      { value: 'notify', label: 'Notify', icon: Bell, description: 'Send a notification to one user or everyone.' },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { value: 'skills', label: 'Skills', icon: BookOpen, description: 'Feature or flag skills on the platform.' },
+      { value: 'bookings', label: 'Sessions', icon: CalendarDays, description: 'Bookings between Shishyas and Gurus.' },
+      { value: 'qa', label: 'Q&A', icon: MessageSquare, description: 'Recent Tech Q&A submissions.' },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { value: 'payments', label: 'Payments', icon: CreditCard, description: 'Payments and the points ledger.' },
+      { value: 'plans', label: 'Plans', icon: Star, description: 'Pricing plans for learners and Gurus.' },
+      { value: 'premium', label: 'Premium', icon: Crown, description: 'Subscribers, complimentary grants and the annual price.' },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      { value: 'settings', label: 'Settings', icon: SettingsIcon, description: 'Economy, commission and support contact.' },
+      { value: 'audit', label: 'Audit', icon: ScrollText, description: 'Record of admin actions.' },
+    ],
+  },
 ];
+
+const TABS = TAB_GROUPS.flatMap((group) => group.items);
+
+const PREMIUM_STATUS_OPTIONS = ['all', 'active', 'expired', 'cancelled'];
+
+const subscriptionVariant = (status) => {
+  if (status === 'active') return 'success';
+  if (status === 'expired') return 'warning';
+  if (status === 'cancelled') return 'destructive';
+  return 'secondary';
+};
 
 const STATUS_OPTIONS = ['all', 'active', 'suspended'];
 const SKILL_STATUS_OPTIONS = ['all', 'active', 'flagged'];
 const BOOKING_STATUS_OPTIONS = ['all', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
 
 const formatInr = (value) => `NRS ${Number(value || 0).toLocaleString('en-IN')}`;
+const formatCount = (value) => Number(value || 0).toLocaleString('en-IN');
+const formatInrCompact = (value) => {
+  const amount = Number(value || 0);
+  if (amount >= 10000000) return `NRS ${(amount / 10000000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`;
+  if (amount >= 100000) return `NRS ${(amount / 100000).toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`;
+  return formatInr(amount);
+};
+const formatPointsCompact = (value) => {
+  const points = Number(value || 0);
+  if (points >= 10000000) return `${(points / 10000000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`;
+  if (points >= 100000) return `${(points / 100000).toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`;
+  return formatCount(points);
+};
 const formatNrsText = (value) => String(value || '').replace(/₹\s*/g, 'NRS ');
 const formatDate = (value) => (value
   ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -102,6 +153,71 @@ const EmptyCard = ({ icon, title, description }) => (
     <EmptyState icon={icon} title={title} description={description} />
   </Card>
 );
+
+const SectionIntro = ({ meta }) => {
+  if (!meta) return null;
+  const Icon = meta.icon;
+  return (
+    <div className="flex items-start gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </div>
+      <div className="min-w-0">
+        <h2 className="font-display text-2xl font-semibold leading-tight tracking-tight">{meta.label}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
+      </div>
+    </div>
+  );
+};
+
+const MiniStat = ({ icon, label, value, hint, onClick }) => {
+  const Icon = icon;
+  const content = (
+    <>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground sm:h-10 sm:w-10">
+        <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[11px] font-medium text-muted-foreground sm:text-xs">{label}</span>
+        <span className="block font-display text-lg font-semibold leading-tight sm:text-xl">{value}</span>
+        {hint ? <span className="mt-0.5 hidden text-[11px] leading-snug text-muted-foreground line-clamp-2 sm:block">{hint}</span> : null}
+      </span>
+    </>
+  );
+  const classes = 'flex w-full min-w-0 items-center gap-2.5 rounded-2xl border border-border bg-card p-3 text-left shadow-paper transition sm:gap-3 sm:p-3.5';
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={`${classes} hover:border-primary/40 hover:bg-accent/50`}>
+        {content}
+      </button>
+    );
+  }
+  return <div className={classes}>{content}</div>;
+};
+
+const kpiTones = {
+  default: 'bg-secondary text-foreground',
+  success: 'bg-success/15 text-success',
+  accent: 'bg-primary/15 text-primary',
+};
+
+const OverviewKpi = ({ label, value, title, hint, icon, tone = 'default' }) => {
+  const Icon = icon;
+  return (
+    <Card className="min-w-0 overflow-hidden p-3.5 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-[11px] font-semibold text-muted-foreground sm:text-xs">{label}</p>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 sm:rounded-xl ${kpiTones[tone] || kpiTones.default}`}>
+          <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-2 truncate font-display text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl" title={title || String(value)}>
+        {value}
+      </p>
+      {hint ? <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{hint}</p> : null}
+    </Card>
+  );
+};
 
 const defaultUserForm = {
   name: '', email: '', password: '', role: 'Shishya', status: 'active', kyc_status: 'pending', phone: '', bio: '', permissions: '',
@@ -221,8 +337,33 @@ const AdminPanel = () => {
   const [topupLoading, setTopupLoading] = useState(false);
   const [mintForm, setMintForm] = useState({ userId: '', points: '', reason: '' });
   const [mintLoading, setMintLoading] = useState(false);
-  const [notifyForm, setNotifyForm] = useState({ title: '', body: '', targetUserId: '' });
+  const [notifyForm, setNotifyForm] = useState({ title: '', body: '', audience: 'all', link: '' });
   const [notifyLoading, setNotifyLoading] = useState(false);
+  const [notifyUserQuery, setNotifyUserQuery] = useState('');
+  const [notifyUserResults, setNotifyUserResults] = useState([]);
+  const [notifyUserSearching, setNotifyUserSearching] = useState(false);
+  const [notifySelectedUser, setNotifySelectedUser] = useState(null);
+
+  const [premiumSubs, setPremiumSubs] = useState([]);
+  const [premiumLoading, setPremiumLoading] = useState(false);
+  const [premiumUid, setPremiumUid] = useState('');
+  const [premiumStatus, setPremiumStatus] = useState('all');
+  const [premiumPlan, setPremiumPlan] = useState(null);
+  const [premiumPrice, setPremiumPrice] = useState('');
+  const [savingPrice, setSavingPrice] = useState(false);
+  const [grantSheetOpen, setGrantSheetOpen] = useState(false);
+  const [grantForm, setGrantForm] = useState({ reason: '', months: '12' });
+  const [grantUserQuery, setGrantUserQuery] = useState('');
+  const [grantUserResults, setGrantUserResults] = useState([]);
+  const [grantUserSearching, setGrantUserSearching] = useState(false);
+  const [grantSelectedUser, setGrantSelectedUser] = useState(null);
+  const [granting, setGranting] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState(null);
+  const [revokeReason, setRevokeReason] = useState('');
+  const [revoking, setRevoking] = useState(false);
+  const [historyTarget, setHistoryTarget] = useState(null);
+  const [historyData, setHistoryData] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const panelRef = useRef(null);
 
   const loadStats = useCallback(async () => {
@@ -388,6 +529,149 @@ const AdminPanel = () => {
     }
   }, []);
 
+  const fetchPremium = useCallback(async (overrides = {}) => {
+    setPremiumLoading(true);
+    try {
+      const uid = overrides.uid ?? premiumUid;
+      const status = overrides.status ?? premiumStatus;
+      const params = {};
+      if (uid.trim()) params.uid = uid.trim();
+      if (status !== 'all') params.status = status;
+      const [subsRes, planRes] = await Promise.all([
+        getPremiumSubscribers(params),
+        getPremiumPlan(),
+      ]);
+      setPremiumSubs(Array.isArray(subsRes?.subscribers) ? subsRes.subscribers : []);
+      setPremiumPlan(planRes?.plan || null);
+      setPremiumPrice(String(planRes?.priceYearly ?? 5000));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not load Premium members.');
+    } finally {
+      setPremiumLoading(false);
+    }
+  }, [premiumUid, premiumStatus]);
+
+  useEffect(() => {
+    if (!grantSheetOpen) return undefined;
+    const timer = setTimeout(async () => {
+      setGrantUserSearching(true);
+      try {
+        const res = await getUsers({ page: 1, limit: 8, q: grantUserQuery.trim() || undefined });
+        setGrantUserResults(Array.isArray(res?.items) ? res.items : []);
+      } catch {
+        setGrantUserResults([]);
+      } finally {
+        setGrantUserSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [grantSheetOpen, grantUserQuery]);
+
+  useEffect(() => {
+    if (tab !== 'notify' || notifyForm.audience !== 'specific') return undefined;
+    const timer = setTimeout(async () => {
+      setNotifyUserSearching(true);
+      try {
+        const res = await getUsers({ page: 1, limit: 8, q: notifyUserQuery.trim() || undefined });
+        setNotifyUserResults(Array.isArray(res?.items) ? res.items : []);
+      } catch {
+        setNotifyUserResults([]);
+      } finally {
+        setNotifyUserSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [tab, notifyForm.audience, notifyUserQuery]);
+
+  const openGrantSheet = () => {
+    setGrantForm({ reason: '', months: '12' });
+    setGrantUserQuery('');
+    setGrantUserResults([]);
+    setGrantSelectedUser(null);
+    setGrantSheetOpen(true);
+  };
+
+  const submitGrant = async () => {
+    if (!grantSelectedUser) {
+      toast.error('Select a user first.');
+      return;
+    }
+    if (!grantForm.reason.trim()) {
+      toast.error('An audit reason is required.');
+      return;
+    }
+    setGranting(true);
+    try {
+      await grantPremium({
+        userId: grantSelectedUser._id,
+        reason: grantForm.reason.trim(),
+        months: Math.max(1, Number(grantForm.months) || 12),
+      });
+      toast.success(`Premium granted to ${grantSelectedUser.name}.`);
+      setGrantSheetOpen(false);
+      fetchPremium();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not grant Premium.');
+    } finally {
+      setGranting(false);
+    }
+  };
+
+  const submitRevoke = async () => {
+    if (!revokeTarget) return;
+    if (!revokeReason.trim()) {
+      toast.error('An audit reason is required.');
+      return;
+    }
+    const userId = revokeTarget.user?._id || revokeTarget.user;
+    if (!userId) return;
+    setRevoking(true);
+    try {
+      await revokePremium(userId, { reason: revokeReason.trim() });
+      toast.success(`Premium revoked for ${revokeTarget.user?.name || 'the user'}.`);
+      setRevokeTarget(null);
+      setRevokeReason('');
+      fetchPremium();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not revoke Premium.');
+    } finally {
+      setRevoking(false);
+    }
+  };
+
+  const openPremiumHistory = async (user) => {
+    setHistoryTarget(user);
+    setHistoryData(null);
+    setHistoryLoading(true);
+    try {
+      const res = await getPremiumHistory(user._id);
+      setHistoryData(res);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not load membership history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const savePremiumPrice = async () => {
+    const amount = Number(premiumPrice);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('Enter a positive yearly price.');
+      return;
+    }
+    setSavingPrice(true);
+    try {
+      const res = await updatePremiumPrice({ priceYearly: amount });
+      setPremiumPlan(res?.plan || null);
+      setPremiumPrice(String(res?.plan?.priceYearly ?? amount));
+      toast.success('Premium annual price updated.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not update the price.');
+    } finally {
+      setSavingPrice(false);
+    }
+  };
+
   const fetchSupportThreads = useCallback(async (silent = false) => {
     if (!silent) setSupportThreadsLoading(true);
     try {
@@ -488,6 +772,7 @@ const AdminPanel = () => {
     if (tab === 'bookings') fetchBookings(1, false);
     if (tab === 'payments') fetchPayments(1, false, payMode);
     if (tab === 'plans') fetchPlans();
+    if (tab === 'premium') fetchPremium();
     if (tab === 'settings') fetchSettings();
     if (tab === 'audit') fetchLogs(1, false);
     if (tab === 'qa') fetchQa();
@@ -777,15 +1062,27 @@ const AdminPanel = () => {
   const submitNotify = async () => {
     const title = notifyForm.title.trim();
     if (!title) { toast.error('Title is required.'); return; }
+    if (notifyForm.title.length > 120) { toast.error('Title must be 120 characters or less.'); return; }
+    if (notifyForm.audience === 'specific' && !notifySelectedUser) {
+      toast.error('Pick a user for this notification.');
+      return;
+    }
     setNotifyLoading(true);
     try {
       await api.post('/notifications', {
         title,
         body: notifyForm.body.trim(),
-        targetUserId: notifyForm.targetUserId.trim() || undefined,
+        audience: notifyForm.audience === 'specific' ? 'all' : notifyForm.audience,
+        targetUserId: notifyForm.audience === 'specific' ? notifySelectedUser._id : undefined,
+        link: notifyForm.link.trim() || undefined,
       });
-      toast.success('Notification sent.');
-      setNotifyForm({ title: '', body: '', targetUserId: '' });
+      const sentTo = notifyForm.audience === 'specific'
+        ? notifySelectedUser.name
+        : notifyForm.audience === 'Gurus' ? 'all Gurus' : notifyForm.audience === 'Shishyas' ? 'all Shishyas' : 'everyone';
+      toast.success(`Notification sent to ${sentTo}.`);
+      setNotifyForm((prev) => ({ title: '', body: '', audience: prev.audience, link: '' }));
+      setNotifySelectedUser(null);
+      setNotifyUserQuery('');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not send notification.');
     } finally {
@@ -813,9 +1110,6 @@ const AdminPanel = () => {
 
   const renderTopup = () => (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">Top-up by UID</h2>
-      </div>
       <Card className="p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -840,40 +1134,168 @@ const AdminPanel = () => {
     </div>
   );
 
-  const renderNotify = () => (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">Send notification</h2>
+  const renderNotify = () => {
+    const audiences = [
+      { value: 'all', label: 'Everyone' },
+      { value: 'Gurus', label: 'Gurus' },
+      { value: 'Shishyas', label: 'Shishyas' },
+      { value: 'specific', label: 'One user' },
+    ];
+    const selectedAudience = audiences.find((item) => item.value === notifyForm.audience);
+    return (
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="min-w-0 p-4 sm:p-5">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Audience</Label>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Notification audience">
+                {audiences.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-pressed={notifyForm.audience === item.value}
+                    onClick={() => {
+                      setNotifyForm((prev) => ({ ...prev, audience: item.value }));
+                      if (item.value !== 'specific') setNotifySelectedUser(null);
+                    }}
+                    className={`min-h-[38px] rounded-full border px-4 text-sm font-semibold transition ${
+                      notifyForm.audience === item.value
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-foreground hover:border-primary/40'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {notifyForm.audience === 'specific'
+                  ? 'Pick one user below. Only that user will see this notification.'
+                  : `Delivered to ${selectedAudience?.label.toLowerCase() || 'everyone'} in real time.`}
+              </p>
+            </div>
+
+            {notifyForm.audience === 'specific' ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="notify-user-search">Find user</Label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    id="notify-user-search"
+                    value={notifyUserQuery}
+                    onChange={(event) => { setNotifyUserQuery(event.target.value); setNotifySelectedUser(null); }}
+                    placeholder="Search name or email"
+                    className="pl-9"
+                  />
+                </div>
+                <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-border p-1">
+                  {notifyUserSearching ? (
+                    <p className="py-3 text-center text-xs text-muted-foreground">Searching...</p>
+                  ) : notifyUserResults.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-muted-foreground">No users found.</p>
+                  ) : (
+                    notifyUserResults.map((item) => {
+                      const selected = notifySelectedUser?._id === item._id;
+                      return (
+                        <button
+                          key={item._id}
+                          type="button"
+                          onClick={() => setNotifySelectedUser(item)}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                            selected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+                          }`}
+                        >
+                          <span className="truncate font-semibold">{item.name}</span>
+                          <span className={`ml-auto shrink-0 text-xs ${selected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {item.uid || item.email}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="notify-title">Title</Label>
+                <span className="text-[11px] text-muted-foreground">{notifyForm.title.length}/120</span>
+              </div>
+              <Input
+                id="notify-title"
+                value={notifyForm.title}
+                maxLength={120}
+                onChange={(e) => setNotifyForm((p) => ({ ...p, title: e.target.value }))}
+                placeholder="For example: New Premium certificates are live"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="notify-body">Message</Label>
+                <span className="text-[11px] text-muted-foreground">{notifyForm.body.length}/1000</span>
+              </div>
+              <Textarea
+                id="notify-body"
+                rows={4}
+                maxLength={1000}
+                value={notifyForm.body}
+                onChange={(e) => setNotifyForm((p) => ({ ...p, body: e.target.value }))}
+                placeholder="Write the message users will see in their notification bell."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="notify-link">Link (optional)</Label>
+              <Input
+                id="notify-link"
+                value={notifyForm.link}
+                onChange={(e) => setNotifyForm((p) => ({ ...p, link: e.target.value }))}
+                placeholder="/premium or https://example.com"
+              />
+              <p className="text-xs text-muted-foreground">Opens when the user taps the notification.</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Admin only. Sent to the bell and inbox in real time.
+              </p>
+              <Button onClick={submitNotify} disabled={notifyLoading || !notifyForm.title.trim()}>
+                {notifyLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />} Send notification
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="h-fit min-w-0 p-4 sm:p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Live preview</p>
+          <div className="mt-3 rounded-2xl border border-border bg-background/60 p-3">
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary">
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold">{notifyForm.title.trim() || 'Notification title'}</p>
+                {notifyForm.body.trim() ? (
+                  <p className="mt-0.5 whitespace-pre-line break-words text-xs text-muted-foreground">{notifyForm.body.trim()}</p>
+                ) : (
+                  <p className="mt-0.5 text-xs text-muted-foreground">The message body will appear here.</p>
+                )}
+                <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  Just now
+                  {notifyForm.link.trim() ? <span className="font-semibold text-primary">Open</span> : null}
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            Audience: <span className="font-semibold text-foreground">{notifyForm.audience === 'specific' ? (notifySelectedUser?.name || 'Pick a user') : selectedAudience?.label}</span>
+          </p>
+        </Card>
       </div>
-      <Card className="p-4 sm:p-5">
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="notify-title">Title</Label>
-            <Input id="notify-title" value={notifyForm.title} onChange={(e) => setNotifyForm((p) => ({ ...p, title: e.target.value }))} placeholder="New update" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="notify-body">Body</Label>
-            <Input id="notify-body" value={notifyForm.body} onChange={(e) => setNotifyForm((p) => ({ ...p, body: e.target.value }))} placeholder="Details..." />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="notify-target">Target user ID (optional, leave empty for all)</Label>
-            <Input id="notify-target" value={notifyForm.targetUserId} onChange={(e) => setNotifyForm((p) => ({ ...p, targetUserId: e.target.value }))} placeholder="User ID" />
-          </div>
-          <div className="mt-4">
-            <Button onClick={submitNotify} disabled={notifyLoading}>
-              {notifyLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />} Send
-            </Button>
-          </div>
-        </div>
-      </Card>
-    </div>
-  );
+    );
+  };
 
   const renderMint = () => (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">Mint coins (SuperAdmin)</h2>
-      </div>
       <Card className="p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -900,8 +1322,7 @@ const AdminPanel = () => {
 
   const renderQa = () => (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">Tech Q&A submissions</h2>
+      <div className="flex justify-end">
         <Button size="sm" variant="outline" onClick={fetchQa} disabled={qaLoading}>
           <RefreshCw className={`mr-1.5 h-4 w-4 ${qaLoading ? 'animate-spin' : ''}`} /> Refresh
         </Button>
@@ -930,47 +1351,90 @@ const AdminPanel = () => {
     if (statsLoading && !stats) {
       return (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className="h-28 rounded-2xl" />)}
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-28 rounded-2xl" />)}
+          </div>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-16 rounded-2xl" />)}
           </div>
           <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
       );
     }
     return (
-      <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard label="Total users" value={Number(statsData.totalUsers || 0).toLocaleString('en-IN')} hint={`${statsData.gurus || 0} Gurus · ${statsData.shishyas || 0} Shishyas`} icon={Users} />
-          <StatCard label="Active skills" value={Number(statsData.activeSkills || 0).toLocaleString('en-IN')} hint="Published and visible" icon={BookOpen} tone="accent" />
-          <StatCard label="Bookings" value={Number(statsData.totalBookings || 0).toLocaleString('en-IN')} hint={`${statsData.confirmedBookings || 0} confirmed · ${statsData.completedBookings || 0} completed`} icon={CalendarDays} />
-          <StatCard label="Revenue" value={formatInr(statsData.revenueInr)} hint="Sum of paid payments" icon={IndianRupee} tone="success" />
-          <StatCard label="Points circulating" value={Number(statsData.pointsCirculating || 0).toLocaleString('en-IN')} hint="Across all wallets" icon={Coins} />
-          <StatCard label="Admins" value={Number(statsData.admins || 0).toLocaleString('en-IN')} hint="Active console access" icon={ShieldCheck} />
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <OverviewKpi
+            label="Total users"
+            value={formatCount(statsData.totalUsers)}
+            hint={`${statsData.gurus || 0} Gurus · ${statsData.shishyas || 0} Shishyas`}
+            icon={Users}
+          />
+          <OverviewKpi
+            label="Revenue"
+            value={formatInrCompact(statsData.revenueInr)}
+            title={formatInr(statsData.revenueInr)}
+            hint={`${formatInr(statsData.revenueInr)} from paid payments`}
+            icon={IndianRupee}
+            tone="success"
+          />
+          <OverviewKpi
+            label="Bookings"
+            value={formatCount(statsData.totalBookings)}
+            hint={`${statsData.confirmedBookings || 0} confirmed · ${statsData.completedBookings || 0} completed`}
+            icon={CalendarDays}
+          />
+          <OverviewKpi
+            label="Points circulating"
+            value={formatPointsCompact(statsData.pointsCirculating)}
+            title={`${formatCount(statsData.pointsCirculating)} points`}
+            hint={`${formatCount(statsData.pointsCirculating)} points across all wallets`}
+            icon={Coins}
+            tone="accent"
+          />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Gurus" value={Number(statsData.gurus || 0).toLocaleString('en-IN')} hint={`${statsData.pendingKycGurus || 0} waiting for KYC review`} icon={GraduationCap} />
-          <StatCard label="Shishyas" value={Number(statsData.shishyas || 0).toLocaleString('en-IN')} hint={`${statsData.suspendedUsers || 0} suspended accounts`} icon={Users} />
-          <StatCard label="Free classes" value={Number(statsData.freeClasses || 0).toLocaleString('en-IN')} hint="Published by Gurus" icon={Presentation} />
-          <StatCard label="Community" value={Number(statsData.qaSubmissions || 0).toLocaleString('en-IN')} hint={`Q&A posts · ${statsData.challenges || 0} challenges · ${statsData.showcases || 0} projects`} icon={MessagesSquare} />
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <MiniStat icon={GraduationCap} label="Gurus" value={formatCount(statsData.gurus)} hint={`${statsData.pendingKycGurus || 0} waiting for KYC review`} onClick={() => setTab('users')} />
+          <MiniStat icon={Users} label="Shishyas" value={formatCount(statsData.shishyas)} hint={`${statsData.suspendedUsers || 0} suspended accounts`} onClick={() => setTab('users')} />
+          <MiniStat icon={Presentation} label="Active skills" value={formatCount(statsData.activeSkills)} hint={`${statsData.freeClasses || 0} free classes published`} onClick={() => setTab('skills')} />
+          <MiniStat icon={MessagesSquare} label="Community" value={formatCount(statsData.qaSubmissions)} hint={`${statsData.challenges || 0} challenges · ${statsData.showcases || 0} projects`} onClick={() => setTab('qa')} />
         </div>
 
-        <Card className="p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-xl font-semibold tracking-tight">Revenue & bookings</h2>
-              <p className="text-sm text-muted-foreground">Last months of paid payments.</p>
+        <Card className="min-w-0 p-3 sm:p-4">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap">
+            <span className="hidden shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:mr-1 sm:inline">Quick actions</span>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => setTab('users')}><UserPlus className="h-4 w-4" /> Manage users</Button>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => setTab('support')}><MessageCircle className="h-4 w-4" /> Top-up chat</Button>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => setTab('premium')}><Crown className="h-4 w-4" /> Premium</Button>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => setTab('notify')}><Bell className="h-4 w-4" /> Send notification</Button>
+          </div>
+        </Card>
+
+        <Card className="min-w-0 overflow-hidden p-4 sm:p-5">
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <TrendingUp className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">Revenue &amp; bookings</h2>
+                <p className="text-xs text-muted-foreground sm:text-sm">Paid payments per month.</p>
+              </div>
             </div>
-            <Button size="sm" variant="outline" onClick={loadStats} disabled={statsLoading}>
-              <RefreshCw className={`mr-1.5 h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success">{formatInrCompact(statsData.revenueInr)} total</Badge>
+              <Button size="sm" variant="outline" onClick={loadStats} disabled={statsLoading}>
+                <RefreshCw className={`mr-1.5 h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+            </div>
           </div>
           {revenueSeries.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">No revenue data yet.</p>
           ) : (
-            <div className="h-64 w-full">
+            <div className="h-60 w-full sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueSeries} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+                <AreaChart data={revenueSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="adminRevenue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
@@ -978,10 +1442,20 @@ const AdminPanel = () => {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(value) => (Number(value) >= 100000 ? `NRS ${(Number(value) / 100000).toFixed(1)}L` : `NRS ${value}`)} />
+                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickMargin={8} minTickGap={20} />
+                  <YAxis
+                    width={48}
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={11}
+                    tickFormatter={(value) => {
+                      const amount = Number(value);
+                      if (amount >= 10000000) return `${(amount / 10000000).toFixed(1)}Cr`;
+                      if (amount >= 100000) return `${(amount / 100000).toFixed(0)}L`;
+                      return String(value);
+                    }}
+                  />
                   <Tooltip
-                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem', fontSize: '12px' }}
                     formatter={(value, name) => [name === 'revenue' ? formatInr(value) : value, name === 'revenue' ? 'Revenue' : 'Bookings']}
                   />
                   <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#adminRevenue)" />
@@ -992,24 +1466,29 @@ const AdminPanel = () => {
         </Card>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card className="p-4 sm:p-5">
-            <div className="mb-3">
-              <h2 className="font-display text-xl font-semibold tracking-tight">Guru &amp; Shishya growth</h2>
-              <p className="text-sm text-muted-foreground">New members per month, last 6 months.</p>
+          <Card className="min-w-0 overflow-hidden p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">Guru &amp; Shishya growth</h2>
+                <p className="text-xs text-muted-foreground sm:text-sm">New members per month, last 6 months.</p>
+              </div>
             </div>
             {growthSeries.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No growth data yet.</p>
             ) : (
-              <div className="h-56 w-full">
+              <div className="h-52 w-full sm:h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={growthSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                  <AreaChart data={growthSeries} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                    <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickMargin={8} minTickGap={20} />
+                    <YAxis allowDecimals={false} width={30} stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <Tooltip
-                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem', fontSize: '12px' }}
                     />
-                    <Legend />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Area type="monotone" dataKey="gurus" name="Gurus" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} strokeWidth={2} />
                     <Area type="monotone" dataKey="shishyas" name="Shishyas" stroke="hsl(var(--success))" fill="hsl(var(--success))" fillOpacity={0.2} strokeWidth={2} />
                   </AreaChart>
@@ -1017,17 +1496,22 @@ const AdminPanel = () => {
               </div>
             )}
           </Card>
-          <Card className="p-4 sm:p-5">
-            <div className="mb-3">
-              <h2 className="font-display text-xl font-semibold tracking-tight">Overall growth</h2>
-              <p className="text-sm text-muted-foreground">Total registered members over time.</p>
+          <Card className="min-w-0 overflow-hidden p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <TrendingUp className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">Overall growth</h2>
+                <p className="text-xs text-muted-foreground sm:text-sm">Total registered members over time.</p>
+              </div>
             </div>
             {growthSeries.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No growth data yet.</p>
             ) : (
-              <div className="h-56 w-full">
+              <div className="h-52 w-full sm:h-60">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={growthSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                  <AreaChart data={growthSeries} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                     <defs>
                       <linearGradient id="adminTotalUsers" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.3} />
@@ -1035,10 +1519,10 @@ const AdminPanel = () => {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                    <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickMargin={8} minTickGap={20} />
+                    <YAxis allowDecimals={false} width={30} stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <Tooltip
-                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem' }}
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '0.75rem', fontSize: '12px' }}
                     />
                     <Area type="monotone" dataKey="totalUsers" name="Total users" stroke="hsl(var(--accent-foreground))" fill="url(#adminTotalUsers)" strokeWidth={2} />
                   </AreaChart>
@@ -1049,8 +1533,11 @@ const AdminPanel = () => {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card className="p-4 sm:p-5">
-            <h2 className="mb-3 font-display text-xl font-semibold tracking-tight">Recent users</h2>
+          <Card className="min-w-0 overflow-hidden p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">Recent users</h2>
+              <Button size="sm" variant="ghost" className="shrink-0" onClick={() => setTab('users')}>View all <ArrowRight className="h-4 w-4" /></Button>
+            </div>
             {(stats?.recentUsers || []).length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">No users yet.</p>
             ) : (
@@ -1065,14 +1552,17 @@ const AdminPanel = () => {
                       <p className="truncate text-sm font-semibold">{item.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{item.email}</p>
                     </div>
-                    <Badge variant={item.role === 'Admin' ? 'default' : item.role === 'Guru' ? 'success' : 'secondary'}>{item.role}</Badge>
+                    <Badge variant={item.role === 'Admin' ? 'default' : item.role === 'Guru' ? 'success' : 'secondary'} className="shrink-0">{item.role}</Badge>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
-          <Card className="p-4 sm:p-5">
-            <h2 className="mb-3 font-display text-xl font-semibold tracking-tight">Recent bookings</h2>
+          <Card className="min-w-0 overflow-hidden p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="font-display text-base font-semibold tracking-tight sm:text-lg">Recent bookings</h2>
+              <Button size="sm" variant="ghost" className="shrink-0" onClick={() => setTab('bookings')}>View all <ArrowRight className="h-4 w-4" /></Button>
+            </div>
             {(stats?.recentBookings || []).length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">No bookings yet.</p>
             ) : (
@@ -1085,13 +1575,124 @@ const AdminPanel = () => {
                         {item.shishya?.name || 'Shishya'} → {item.guru?.name || 'Guru'} · {formatInr(item.totalAmount)}
                       </p>
                     </div>
-                    <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+                    <Badge variant={statusVariant(item.status)} className="shrink-0">{item.status}</Badge>
                   </li>
                 ))}
               </ul>
             )}
           </Card>
         </div>
+      </div>
+    );
+  };
+
+  const renderPremium = () => {
+    const effectiveStatus = (sub) => (
+      sub.status === 'active' && sub.expiresAt && new Date(sub.expiresAt) < new Date() ? 'expired' : sub.status
+    );
+    return (
+      <div className="space-y-4">
+        <Card className="p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <Crown className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Annual membership price
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {premiumPlan?.name || 'SkillSathi Premium'} · unlimited eligible certificate downloads for one year.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="relative w-full max-w-[200px]">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">NRS</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={premiumPrice}
+                    onChange={(event) => setPremiumPrice(event.target.value)}
+                    className="pl-11"
+                    aria-label="Yearly price in NRS"
+                  />
+                </div>
+                <Button size="sm" onClick={savePremiumPrice} disabled={savingPrice || premiumPrice === ''}>
+                  {savingPrice ? <Loader2 className="h-4 w-4 animate-spin" /> : <IndianRupee className="h-4 w-4" />} Save price
+                </Button>
+              </div>
+            </div>
+            <Button size="sm" onClick={openGrantSheet}>
+              <Gift className="h-4 w-4" /> Grant complimentary
+            </Button>
+          </div>
+        </Card>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              value={premiumUid}
+              onChange={(event) => setPremiumUid(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') fetchPremium(); }}
+              placeholder="Search subscriber by UID"
+              aria-label="Search Premium subscribers by UID"
+              className="pl-9"
+            />
+          </div>
+          <FilterSelect
+            label="Statuses"
+            value={premiumStatus}
+            onChange={(value) => { setPremiumStatus(value); fetchPremium({ status: value }); }}
+            options={PREMIUM_STATUS_OPTIONS}
+          />
+          <Button variant="outline" onClick={() => fetchPremium()} disabled={premiumLoading}>
+            {premiumLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Apply
+          </Button>
+        </div>
+
+        {premiumLoading && premiumSubs.length === 0 ? (
+          <div className="space-y-2">{[0, 1, 2].map((item) => <Skeleton key={item} className="h-20 rounded-2xl" />)}</div>
+        ) : premiumSubs.length === 0 ? (
+          <EmptyCard icon={Crown} title="No subscribers yet" description="Paid and complimentary Premium members will show here." />
+        ) : (
+          <div className="space-y-2">
+            {premiumSubs.map((sub) => {
+              const subUser = sub.user || {};
+              const status = effectiveStatus(sub);
+              return (
+                <Card key={sub._id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={subUser.avatar} alt={subUser.name} />
+                      <AvatarFallback>{initials(subUser.name || subUser.email)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold">{subUser.name || 'User'}</p>
+                        {subUser.uid ? <Badge variant="outline">{subUser.uid}</Badge> : null}
+                        <Badge variant={subscriptionVariant(status)}>{status}</Badge>
+                        {sub.isComplimentary ? (
+                          <Badge variant="default"><Gift className="mr-1 h-3 w-3" /> Complimentary</Badge>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">{subUser.email || 'No email'} · {subUser.role || 'User'}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {sub.isComplimentary ? `Granted · ${sub.grantReason || 'No reason recorded'}` : 'Paid membership'} · until {formatDate(sub.expiresAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => openPremiumHistory(subUser)}>
+                      <History className="h-4 w-4" /> History
+                    </Button>
+                    {status === 'active' ? (
+                      <Button size="sm" variant="destructive" onClick={() => { setRevokeTarget(sub); setRevokeReason(''); }}>
+                        <Ban className="h-4 w-4" /> Revoke
+                      </Button>
+                    ) : null}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   };
@@ -1104,17 +1705,11 @@ const AdminPanel = () => {
 
     return (
       <div className="space-y-4">
-        <Card className="p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="font-display text-xl font-semibold tracking-tight">Top-up chat</h2>
-              <p className="text-sm text-muted-foreground">Read user messages, reply, and load points to their wallet.</p>
-            </div>
-            <Button size="sm" variant="outline" onClick={() => fetchSupportThreads()} disabled={supportThreadsLoading}>
-              <RefreshCw className={`mr-1.5 h-4 w-4 ${supportThreadsLoading ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
-          </div>
-        </Card>
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => fetchSupportThreads()} disabled={supportThreadsLoading}>
+            <RefreshCw className={`mr-1.5 h-4 w-4 ${supportThreadsLoading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
           <Card className="max-h-[560px] space-y-2 overflow-y-auto p-3">
@@ -1670,54 +2265,111 @@ const AdminPanel = () => {
     </div>
   );
 
-  return (
-    <div className="space-y-5" ref={panelRef}>
-      <PageHeader
-        eyebrow="Admin"
-        title="Platform console"
-        subtitle="Users, skills, sessions, payments, plans and platform settings."
-        actions={(
-          <Button variant="outline" size="sm" onClick={loadStats} disabled={statsLoading}>
-            <RefreshCw className={`h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} /> Refresh
-          </Button>
-        )}
-      />
+  const activeTabMeta = TABS.find((item) => item.value === tab);
 
-      <div className="flex flex-col gap-4 md:flex-row">
-        <aside className="md:w-52 md:shrink-0">
-          <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0" role="tablist" aria-label="Admin sections">
-            {TABS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.value}
-                onClick={() => setTab(item.value)}
-                className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold transition md:w-full md:rounded-xl md:text-left ${
-                  tab === item.value
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-foreground hover:border-primary/40'
-                }`}
-              >
-                {item.label}
-              </button>
+  return (
+    <div className="space-y-5">
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-paper">
+        <div className="bg-gradient-to-br from-primary/15 via-card to-accent/60 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">Admin console</p>
+                <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">Platform control room</h1>
+                <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  Manage people, content, payments and Premium from one place.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={loadStats} disabled={statsLoading}>
+                <RefreshCw className={`h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+              <Button variant="secondary" size="sm" asChild>
+                <a href="/" target="_blank" rel="noreferrer">
+                  <ExternalLink className="h-4 w-4" /> View site
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+        <aside className="md:sticky md:top-24 md:max-h-[calc(100dvh-7rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain">
+          <nav className="hidden md:flex md:flex-col md:gap-4 rounded-2xl border border-border bg-card p-3 shadow-paper" role="tablist" aria-label="Admin sections">
+            {TAB_GROUPS.map((group) => (
+              <div key={group.label}>
+                <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{group.label}</p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const active = tab === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setTab(item.value)}
+                        className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${
+                          active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground hover:bg-accent'
+                        }`}
+                      >
+                        <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
           </nav>
+
+          <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar md:hidden" role="tablist" aria-label="Admin sections">
+            {TABS.map((item) => {
+              const ItemIcon = item.icon;
+              const active = tab === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.value)}
+                  className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition ${
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-foreground hover:border-primary/40'
+                  }`}
+                >
+                  <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
         </aside>
-        <div className="min-w-0 flex-1 space-y-4">
+
+        <div className="min-w-0 flex-1 space-y-4" ref={panelRef}>
+          {tab !== 'overview' ? <SectionIntro meta={activeTabMeta} /> : null}
           {tab === 'overview' && renderOverview()}
-      {tab === 'users' && renderUsers()}
-      {tab === 'support' && renderSupport()}
-      {tab === 'skills' && renderSkills()}
-      {tab === 'bookings' && renderBookings()}
-      {tab === 'payments' && renderPayments()}
-      {tab === 'plans' && renderPlans()}
-      {tab === 'settings' && renderSettings()}
-      {tab === 'qa' && renderQa()}
-      {tab === 'topup' && renderTopup()}
-      {tab === 'mint' && renderMint()}
-      {tab === 'notify' && renderNotify()}
-      {tab === 'audit' && renderAudit()}
+          {tab === 'users' && renderUsers()}
+          {tab === 'support' && renderSupport()}
+          {tab === 'skills' && renderSkills()}
+          {tab === 'bookings' && renderBookings()}
+          {tab === 'payments' && renderPayments()}
+          {tab === 'plans' && renderPlans()}
+          {tab === 'premium' && renderPremium()}
+          {tab === 'settings' && renderSettings()}
+          {tab === 'qa' && renderQa()}
+          {tab === 'topup' && renderTopup()}
+          {tab === 'mint' && renderMint()}
+          {tab === 'notify' && renderNotify()}
+          {tab === 'audit' && renderAudit()}
         </div>
       </div>
 
@@ -2043,6 +2695,166 @@ const AdminPanel = () => {
               You are about to delete <span className="font-semibold text-foreground">{deleteTarget.name}</span> ({deleteTarget.email}, {deleteTarget.role}). This cannot be undone.
             </p>
           ) : null}
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={grantSheetOpen}
+        onOpenChange={(open) => { if (!granting) setGrantSheetOpen(open); }}
+        title="Grant complimentary Premium"
+        description="Give one user free annual Premium access. This action is audited."
+        footer={(
+          <Button className="w-full" onClick={submitGrant} disabled={granting || !grantSelectedUser}>
+            {granting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="h-4 w-4" />}
+            Grant membership{grantSelectedUser ? ` to ${grantSelectedUser.name}` : ''}
+          </Button>
+        )}
+      >
+        <div className="space-y-4 px-5 pb-2 sm:px-6">
+          <div className="space-y-1.5">
+            <Label htmlFor="grant-user-search">Find user</Label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                id="grant-user-search"
+                value={grantUserQuery}
+                onChange={(event) => { setGrantUserQuery(event.target.value); setGrantSelectedUser(null); }}
+                placeholder="Search name or email"
+                className="pl-9"
+              />
+            </div>
+            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-border p-1">
+              {grantUserSearching ? (
+                <p className="py-3 text-center text-xs text-muted-foreground">Searching...</p>
+              ) : grantUserResults.length === 0 ? (
+                <p className="py-3 text-center text-xs text-muted-foreground">No users found.</p>
+              ) : (
+                grantUserResults.map((item) => {
+                  const selected = grantSelectedUser?._id === item._id;
+                  return (
+                    <button
+                      key={item._id}
+                      type="button"
+                      onClick={() => setGrantSelectedUser(item)}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                        selected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+                      }`}
+                    >
+                      <span className="truncate font-semibold">{item.name}</span>
+                      <span className={`ml-auto shrink-0 text-xs ${selected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                        {item.uid || item.email}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="grant-months">Duration (months)</Label>
+            <Input
+              id="grant-months"
+              type="number"
+              min="1"
+              max="60"
+              value={grantForm.months}
+              onChange={(event) => setGrantForm((prev) => ({ ...prev, months: event.target.value }))}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="grant-reason">Audit reason</Label>
+            <Textarea
+              id="grant-reason"
+              rows={3}
+              value={grantForm.reason}
+              onChange={(event) => setGrantForm((prev) => ({ ...prev, reason: event.target.value }))}
+              placeholder="For example community contributor reward"
+            />
+          </div>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => { if (!open && !revoking) { setRevokeTarget(null); setRevokeReason(''); } }}
+        title={revokeTarget ? `Revoke Premium · ${revokeTarget.user?.name || 'User'}` : 'Revoke Premium'}
+        description="The user loses certificate download access right away. Their badges and certificates stay."
+        footer={(
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => { setRevokeTarget(null); setRevokeReason(''); }} disabled={revoking}>Cancel</Button>
+            <Button variant="destructive" className="flex-1" onClick={submitRevoke} disabled={revoking || !revokeReason.trim()}>
+              {revoking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />} Revoke access
+            </Button>
+          </div>
+        )}
+      >
+        <div className="space-y-1.5 px-5 pb-2 sm:px-6">
+          <Label htmlFor="revoke-reason">Audit reason</Label>
+          <Textarea
+            id="revoke-reason"
+            rows={3}
+            value={revokeReason}
+            onChange={(event) => setRevokeReason(event.target.value)}
+            placeholder="Why are you revoking this membership?"
+          />
+        </div>
+      </BottomSheet>
+
+      <BottomSheet
+        open={Boolean(historyTarget)}
+        onOpenChange={(open) => { if (!open) { setHistoryTarget(null); setHistoryData(null); } }}
+        title={historyTarget ? `Membership history · ${historyTarget.name}` : 'Membership history'}
+        description={historyTarget ? (historyTarget.email || '') : ''}
+        className="sm:max-w-2xl"
+      >
+        <div className="space-y-4 px-5 pb-2 sm:px-6">
+          {historyLoading ? (
+            <div className="space-y-3">{[0, 1, 2].map((item) => <Skeleton key={item} className="h-12 rounded-xl" />)}</div>
+          ) : !historyData ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No history loaded.</p>
+          ) : (
+            <>
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Subscriptions</h3>
+                {(historyData.subscriptions || []).length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No subscriptions yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {historyData.subscriptions.map((sub) => (
+                      <li key={sub._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="min-w-0">
+                          <span className="block font-medium">{sub.planCode} · {sub.billingInterval || 'yearly'}</span>
+                          <span className="block text-muted-foreground">
+                            {formatDate(sub.startedAt)} → {formatDate(sub.expiresAt)}
+                            {sub.isComplimentary ? ` · ${sub.grantReason || 'Complimentary'}` : ''}
+                          </span>
+                        </span>
+                        <Badge variant={subscriptionVariant(sub.status)}>{sub.status}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">Payments</h3>
+                {(historyData.payments || []).length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No subscription payments yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {historyData.payments.map((payment) => (
+                      <li key={payment._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+                        <span className="min-w-0">
+                          <span className="block font-medium">{formatInr(payment.amountInr)} · {payment.provider || 'Payment'}</span>
+                          <span className="block text-muted-foreground">{payment.planCode || 'subscription'} · {formatDate(payment.createdAt)}</span>
+                        </span>
+                        <Badge variant={statusVariant(payment.status)}>{payment.status}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </BottomSheet>
     </div>
